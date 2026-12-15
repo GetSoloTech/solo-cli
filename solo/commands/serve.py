@@ -296,6 +296,7 @@ def serve(
         typer.echo("✅ Solo CLI is running")
         typer.secho(f"Model  - {display_model}", fg=typer.colors.BRIGHT_CYAN, bold=True)
         typer.secho(f"Access Server at - http://localhost:{port}", fg=typer.colors.BRIGHT_CYAN, bold=True)
+        typer.echo("💡 Share this model and earn swarm credit: solo swarm join")
         
         # Get container name based on server type
         if server == ServerType.VLLM.value:

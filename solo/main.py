@@ -376,4 +376,5 @@ HUGGINGFACE_TOKEN={hf_token}
     
     typer.echo(f"\nConfiguration saved to {CONFIG_PATH}")
     typer.echo("🎉 Solo CLI setup completed successfully!")
+    typer.echo("💡 Next: `solo serve` to run a model, then `solo swarm join` to share it and use other members' GPUs.")
     typer.secho(f"Use 'solo serve -m model_name' to start serving your model.", fg=typer.colors.GREEN)
