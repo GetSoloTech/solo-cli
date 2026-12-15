@@ -82,7 +82,7 @@ PURE_FILES = ["core.py", "mathx.py", "plan.py"] + [f"library/{p.name}" for p in 
 
 @pytest.mark.parametrize("rel", sorted(PURE_FILES))
 def test_skill_code_cannot_reach_nondeterminism(rel):
-    tree = ast.parse((ROOT / "solo/skills" / rel).read_text())
+    tree = ast.parse((ROOT / "solo/skills" / rel).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:

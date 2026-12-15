@@ -310,7 +310,7 @@ def marketplace():
 
 def outputs():
     files = {}
-    license_text = (ROOT / "LICENSE").read_text()
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8").replace("\r\n", "\n")
     covered = set()
     for pack, meta in PACKS.items():
         fns = functions(meta["category"])
@@ -333,11 +333,12 @@ def main():
     for rel, text in outputs().items():
         path = ROOT / rel
         if check:
-            if not path.exists() or path.read_text() != text:
+            # Compare as UTF-8 with LF newlines: Windows checkouts may convert to CRLF.
+            if not path.exists() or path.read_text(encoding="utf-8").replace("\r\n", "\n") != text:
                 stale.append(rel)
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8", newline="\n")
         if rel.endswith("run.py"):
             path.chmod(0o755)
     if check and stale:
