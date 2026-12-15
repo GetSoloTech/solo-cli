@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="solo-cli",
-    version="0.6.1",
+    version="0.7.0",
     author="Dhruv Diddi",
     author_email="dhruv.diddi@gmail.com",
     description="CLI for Physical AI",
@@ -18,10 +18,12 @@ setup(
         "solo.config": ["*.yaml"],
         "solo.udev": ["*.rules"],
         "solo.skills": ["router.yaml"],
+        # Workshop modules ship with the CLI so their scripts match the installed commands.
+        "solo": ["workshops/index.json", "workshops/*/workshop.json", "workshops/*/README.md", "workshops/*/scripts/*"],
     },
     install_requires=[
         "typer",
-        "GPUtil",
+        "GPUtil",  # optional at runtime: a broken GPUtil (Python 3.12+) just means "no GPU found"
         "psutil",
         "requests", 
         "rich",

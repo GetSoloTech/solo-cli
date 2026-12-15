@@ -53,7 +53,7 @@ def gen(
     Generate synthetic data using StarfishData API.
 
     Example:
-        solo finetune gen "Generate customer service conversations about product returns"
+        solo models finetune gen "Generate customer service conversations about product returns"
     """
     api_key = get_starfish_api_key()
     if not api_key:
@@ -95,8 +95,8 @@ def gen(
             Text("✅ Successfully started data generation", style="bold green"),
             "",  # Empty line
             Text("Available commands:", style="yellow"),
-            Text(f"• Check status:  solo finetune status {result.get('jobId')}", style="blue"),
-            Text(f"• Download data: solo finetune download {result.get('projectId')}", style="blue")
+            Text(f"• Check status:  solo models finetune status {result.get('jobId')}", style="blue"),
+            Text(f"• Download data: solo models finetune download {result.get('projectId')}", style="blue")
         ]
         
         panel = Panel(
@@ -113,7 +113,7 @@ def status(job_id: str):
     Check the status of a data generation job.
 
     Example:
-        solo finetune status "job-123-456"
+        solo models finetune status "job-123-456"
     """
     api_key = get_starfish_api_key()
     if not api_key:
@@ -156,7 +156,7 @@ def download(
     Download generated data for a project.
 
     Example:
-        solo finetune download "project-123-456" --output my_data.json
+        solo models finetune download "project-123-456" --output my_data.json
     """
     api_key = get_starfish_api_key()
     if not api_key:
@@ -208,7 +208,7 @@ def run(
     Finetune a model on generated data using unsloth with LoRA in a Docker container.
 
     Example:
-        solo finetune run data.json --output-dir ./my_model --batch-size 8
+        solo models finetune run data.json --output-dir ./my_model --batch-size 8
     """
     try:
         # Convert paths to absolute paths

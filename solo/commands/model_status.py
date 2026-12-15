@@ -67,7 +67,7 @@ def model_status(model: str) -> None:
 
     if status == "completed":
         console.print(
-            f"\nModel is ready! Run [bold]solo download {clean_id}[/bold] to download.",
+            f"\nModel is ready! Run [bold]solo models download {clean_id}[/bold] to download.",
             style="dim",
         )
     elif status in ("failed", "cancelled"):
@@ -77,6 +77,6 @@ def model_status(model: str) -> None:
         )
     else:
         console.print(
-            f"\nTraining is still in progress. Check back later with [bold]solo status {clean_id}[/bold].",
+            f"\nTraining is still in progress. Check back later with [bold]solo models status {clean_id}[/bold].",
             style="dim",
         )

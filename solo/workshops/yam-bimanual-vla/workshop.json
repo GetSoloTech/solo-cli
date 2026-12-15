@@ -1,0 +1,67 @@
+{
+  "id": "yam-bimanual-vla",
+  "title": "Two arms, one policy: bimanual YAM with PI0.5 or GR00T",
+  "summary": "Bring up I2RT YAM arms on CAN, teleoperate both with leader arms, record 14-D bimanual demonstrations and fine-tune a VLA foundation model.",
+  "level": "advanced",
+  "duration_min": 240,
+  "robots": [
+    "yam"
+  ],
+  "models": [
+    "pi05",
+    "groot"
+  ],
+  "skills": [
+    "robot-safety"
+  ],
+  "prerequisites": [
+    "Two YAM follower arms and two YAM leader arms with teaching handles",
+    "Four CAN adapters (can0-can3)",
+    "Linux",
+    "A 24 GB+ NVIDIA GPU for PI0.5 / GR00T fine-tuning"
+  ],
+  "steps": [
+    {
+      "title": "Install the YAM SDK",
+      "instructions": "Installs the I2RT SDK as solo-cli's `yam` extra.",
+      "script": "scripts/01_install_sdk.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Bring up CAN",
+      "instructions": "Brings up the four CAN interfaces at 1 Mbit/s. Needs sudo. Use I2RT's devices/install_devices.sh instead for stable names across reboots.",
+      "script": "scripts/02_can_up.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Register the arms",
+      "instructions": "Choose 'Bimanual YAM' and enter each arm's CAN interface. YAM motors have absolute encoders and fixed IDs, so there's no ID or calibration step.",
+      "script": "scripts/03_register_arms.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Teleoperate both arms",
+      "instructions": "The leaders drive the followers; each handle's trigger drives its gripper. Joint jumps larger than 0.2 rad per step are clipped.",
+      "script": "scripts/04_teleop.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Record bimanual demonstrations",
+      "instructions": "Each frame stores 14 action values: six joints and a gripper per arm. Record 50+ episodes of a two-handed task.",
+      "script": "scripts/05_record.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Fine-tune a VLA",
+      "instructions": "Choose PI0.5 (option 6) or GR00T N1.5 (option 7). Both start from pretrained weights, so a few thousand steps can be enough.",
+      "script": "scripts/06_train_vla.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Deploy",
+      "instructions": "Runs the fine-tuned policy on both arms. Stand by the e-stop.",
+      "script": "scripts/07_inference.sh",
+      "needs_robot": true
+    }
+  ]
+}

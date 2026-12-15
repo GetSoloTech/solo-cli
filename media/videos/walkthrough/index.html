@@ -73,11 +73,11 @@
         </div>
         <div id="stage">
           <div id="p0" class="panel">
-            <div class="ph">1 · setup</div><div class="pt">Detects your hardware</div>
+            <div class="ph">1 · setup</div><div class="pt">Gets this machine ready</div>
             <div class="cards">
-              <div class="card" id="c0">CPU, memory <span class="ok">✓ detected</span></div>
-              <div class="card" id="c1">GPU <b>CUDA · ROCm · Metal · CPU</b></div>
-              <div class="card" id="c2">Server <b>ollama · vLLM · llama.cpp</b></div>
+              <div class="card" id="c0">HuggingFace + Solo Hub <span class="ok">✓ logged in</span></div>
+              <div class="card" id="c1">GPU for training <b>CUDA · ROCm · Metal</b></div>
+              <div class="card" id="c2">Robot <b>SO-101 · Koch · YAM</b></div>
               <div class="card" id="c3"><span class="mono">~/.solo/config.json</span> <span class="ok">✓ saved</span></div>
             </div>
           </div>
@@ -124,11 +124,11 @@
     </div>
     <script>
       const STEPS = [
-        { c: "solo setup", o: "hardware detected · config saved" },
+        { c: "solo setup", o: "robot: so101 · Hub login ✓ · config saved" },
         { c: "solo robo --calibrate all", o: "leader ✓  follower ✓" },
         { c: "solo robo --teleop", o: "streaming leader → follower" },
         { c: "solo robo --record", o: "recording episodes…" },
-        { c: "solo robo --train", o: "training ACT / SmolVLA…" },
+        { c: "solo robo --train", o: "training ACT / SmolVLA / PI0.5…" },
         { c: "solo robo --inference", o: "policy running on the arm" },
       ];
       const T0 = 2.9, STEP = 3.6;

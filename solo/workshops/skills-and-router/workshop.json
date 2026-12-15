@@ -1,0 +1,47 @@
+{
+  "id": "skills-and-router",
+  "title": "Plans to motion: deterministic skills with an LLM router",
+  "summary": "Call deterministic robot skills (IK, trajectories, grasps), turn an LLM plan into exact joint waypoints, and route instructions with solo-router. No robot needed.",
+  "level": "intermediate",
+  "duration_min": 60,
+  "robots": [
+    "so101"
+  ],
+  "models": [],
+  "skills": [
+    "so101-pick-and-place",
+    "robot-kinematics",
+    "motion-trajectories",
+    "grasp-synthesis"
+  ],
+  "prerequisites": [
+    "solo-cli installed (no robot or GPU needed)",
+    "Optional: `pip install solo-router` for step 4"
+  ],
+  "steps": [
+    {
+      "title": "Explore the skills",
+      "instructions": "Lists the deterministic skills and shows the schema of one. Every skill returns the same output for the same input, on every machine.",
+      "script": "scripts/01_list_skills.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Call a skill",
+      "instructions": "Solves inverse kinematics for a tip position 20 cm in front of the base and 5 cm up, then checks the whole library against its golden outputs.",
+      "script": "scripts/02_call_skill.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Execute a plan",
+      "instructions": "Feeds planner text (what an LLM would write) to the skills, which turn it into timed joint waypoints and a new world state.",
+      "script": "scripts/03_run_plan.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Route, then execute",
+      "instructions": "solo-router sends a long-horizon plan to a planner model, a camera-guided pick to a VLA policy and 'stop!' to the on-robot safety controller. Then the skills execute the plan. Without solo-router it skips straight to the plan.",
+      "script": "scripts/04_route_and_execute.py",
+      "needs_robot": false
+    }
+  ]
+}
