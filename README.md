@@ -36,9 +36,19 @@
       <br><b>An LLM decides what. Solo skills decide exactly how.</b>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-workshops-demo.mp4"><img src="media/demos/solo-workshops-demo.gif" alt="solo workshops run skills-and-router: each step explained and run, solo-router sends a plan to a planner, a camera-guided pick to a VLA and stop to the safety controller, then the SO-101 executes the plan" width="100%"></a>
+      <br><b>Workshops: learn Physical AI by running it</b>
+    </td>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-hub-tour.mp4"><img src="media/demos/solo-hub-tour.gif" alt="solo robots show, solo workshops list and get in the terminal next to the matching Solo Hub pages, then solo serve pointing to solo-router" width="100%"></a>
+      <br><b>Robots, models, skills and workshops from Solo Hub</b>
+    </td>
+  </tr>
 </table>
 
-<p align="center"><sub>Click a clip for the full-quality MP4. Both are rendered with <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> from real solo-cli output: the arm moves along the exact trajectory <code>solo skills plan</code> returns (digest <code>6d9f7451…</code>). Sources: <a href="media/videos/">media/videos</a>.</sub></p>
+<p align="center"><sub>Click a clip for the full-quality MP4. All four are rendered with <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> from real solo-cli output: the terminals show captured runs, and the arm moves along the exact trajectory <code>solo skills plan</code> returns (digest <code>6d9f7451…</code>). Sources: <a href="media/videos/">media/videos</a>.</sub></p>
 
 ---
 

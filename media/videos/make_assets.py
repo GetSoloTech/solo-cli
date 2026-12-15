@@ -1,17 +1,22 @@
-"""Regenerate the data the README videos are drawn from, using solo.skills itself.
+"""Regenerate the data the README videos are drawn from, using solo.skills and the solo CLI itself.
 
     python media/videos/make_assets.py
     cd media/videos/skills-demo && npx hyperframes render -o ../../demos/solo-skills-demo.mp4
 
-The SO-101 motion in both videos is the real output of `so101_execute_plan`: the same plan,
-objects and digest as `solo skills plan` prints. Nothing is keyframed by hand.
+The SO-101 motion in every video is the real output of `so101_execute_plan`: the same plan,
+objects and digest as `solo skills plan` prints. Nothing is keyframed by hand. The terminal text in
+workshops-demo and hub-tour is captured from real `solo` runs (with solo-router installed, if present).
 """
 
+import ast
 import json
 import math
+import os
 import pathlib
 import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
@@ -36,8 +41,8 @@ def link_points(q):
     return [[round(rr * math.cos(pan), 5), round(rr * math.sin(pan), 5), round(hh, 5)] for rr, hh in zip(r, h)]
 
 
-def main():
-    env = invoke("so101_execute_plan", {"objects": OBJECTS, "plan": PLAN, "hz": 30})
+def plan_data(objects, plan):
+    env = invoke("so101_execute_plan", {"objects": objects, "plan": plan, "hz": 30})
     assert env["ok"] and env["result"]["completed"], env
     res = env["result"]
     home = invoke("so101_inverse_kinematics", {"tip": [0.14, 0.0, 0.17]})["result"]["joints"]
@@ -45,17 +50,65 @@ def main():
     for w in res["waypoints"]:
         frames.append({"t": w["t"], "q": [round(x, 5) for x in w["joints"]], "g": w["gripper"], "label": w["label"],
                        "p": link_points(w["joints"]), "tip": [round(x, 4) for x in w["tip"]]})
-    data = {"plan": PLAN.split("\n"), "objects": OBJECTS, "final": res["objects"], "duration": res["duration"],
+    return {"plan": plan.split("\n"), "objects": objects, "final": res["objects"], "duration": res["duration"],
             "frames": frames, "digest": env["digest"], "joint_names": res["joint_names"],
             "steps": [{"skill": s["skill"], "object": s["object"], "from": s["waypoints"][0], "to": s["waypoints"][1]}
                       for s in res["steps"]]}
-    js = "window.SO101_PLAN = " + json.dumps(data, separators=(",", ":")) + ";\n"
-    for project in ("skills-demo", "walkthrough"):
-        assets = HERE / project / "assets"
-        assets.mkdir(exist_ok=True)
-        (assets / "so101_plan.js").write_text(js, encoding="utf-8", newline="\n")
+
+
+def workshop_plan():
+    """OBJECTS and PLAN exactly as the skills-and-router workshop's step-4 script defines them."""
+    script = HERE.parents[1] / "solo/workshops/skills-and-router/scripts/04_route_and_execute.py"
+    values = {}
+    for node in ast.parse(script.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ("OBJECTS", "PLAN"):
+            values[node.targets[0].id] = ast.literal_eval(node.value)
+    return values["OBJECTS"], values["PLAN"]
+
+
+def solo(*args, columns=78, cwd=None):  # 78 columns fill the films' terminal window at a legible size
+    """Run the CLI in this checkout, plain text, as a user would see it."""
+    env = {**os.environ, "COLUMNS": str(columns), "NO_COLOR": "1", "TERM": "dumb", "PYTHONPATH": str(HERE.parents[1])}
+    out = subprocess.run([sys.executable, "-m", "solo.cli", *args], capture_output=True, text=True, env=env, timeout=600,
+                         cwd=cwd)
+    return out.stdout.rstrip("\n").split("\n")
+
+
+def write_js(project, name, var, data):
+    assets = HERE / project / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    (assets / name).write_text(f"window.{var} = " + json.dumps(data, separators=(",", ":")) + ";\n", encoding="utf-8",
+                               newline="\n")
+    if var == "SO101_PLAN":
         shutil.copy(HERE / "shared" / "arm.js", assets / "arm.js")
-    print(f"{len(frames) - 1} waypoints, {res['duration']:.2f} s, digest {env['digest'][:12]}")
+
+
+def main():
+    data = plan_data(OBJECTS, PLAN)
+    for project in ("skills-demo", "walkthrough"):
+        write_js(project, "so101_plan.js", "SO101_PLAN", data)
+    print(f"{len(data['frames']) - 1} waypoints, {data['duration']:.2f} s, digest {data['digest'][:12]}")
+
+    objects, plan = workshop_plan()
+    ws = plan_data(objects, plan)
+    write_js("workshops-demo", "so101_plan.js", "SO101_PLAN", ws)
+    run = solo("workshops", "run", "skills-and-router", "-y", "--offline")
+    write_js("workshops-demo", "terminal.js", "TERMINAL", {
+        "list": solo("workshops", "list", "--offline"),
+        "run": run,
+        "router": shutil.which("solo-router") is not None,
+    })
+    with tempfile.TemporaryDirectory() as tmp:
+        got = solo("workshops", "get", "so101-first-arm", "--offline", cwd=tmp)
+        scripts = sorted(p.name for p in (pathlib.Path(tmp) / "so101-first-arm" / "scripts").iterdir())
+    write_js("hub-tour", "terminal.js", "TERMINAL", {
+        "get": got,
+        "scripts": scripts,
+        "robots": solo("robots", "show", "so101", "--offline"),
+        "workshops": solo("workshops", "list", "--robot", "so101", "--offline"),
+        "serve": solo("serve", "-s", "ollama", "-m", "llama3.2"),
+    })
+    print(f"workshop plan: {len(ws['frames']) - 1} waypoints, digest {ws['digest'][:12]}; run: {len(run)} lines")
 
 
 if __name__ == "__main__":

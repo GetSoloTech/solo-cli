@@ -19,7 +19,6 @@ import typer
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.markup import escape as esc
-from rich.table import Table
 
 app = typer.Typer(help="Hands-on workshop modules: lessons plus scripts that run solo commands.", no_args_is_help=True)
 console = Console()
@@ -130,13 +129,14 @@ def list_workshops(
         match = find_robot(robot)
         slug = match["slug"] if match else robot
         items = [w for w in items if slug in w.get("robots", [])]
-    table = Table(title=f"Solo workshops ({source})")
-    for col in ("id", "title", "level", "time", "robots", "models"):
-        table.add_column(col)
+    # Two lines per module (id and facts, then the title) read well at any terminal width.
+    console.print(f"[bold]Solo workshops[/] [dim]({source})[/]\n")
     for w in items:
-        table.add_row(esc(w["id"]), esc(w["title"]), esc(w.get("level", "")), f"~{w.get('duration_min', '?')} min",
-                      esc(", ".join(w.get("robots", []))), esc(", ".join(w.get("models", []))))
-    console.print(table)
+        facts = [w.get("level", ""), f"~{w.get('duration_min', '?')} min", ", ".join(w.get("robots", []))]
+        if w.get("models"):
+            facts.append(", ".join(w["models"]))
+        console.print(f"  [bold cyan]{esc(w['id'])}[/]  [dim]{esc(' · '.join(f for f in facts if f))}[/]")
+        console.print(f"    {esc(w['title'])}\n")
     console.print("[dim]solo workshops show <id>  ·  solo workshops run <id>[/]")
 
 
@@ -163,7 +163,7 @@ def get(
     """Copy a module (lesson + scripts) into a folder you can edit."""
     w = _get(workshop_id, offline)
     dest = _materialize(w, directory or Path(workshop_id))
-    console.print(f"✅ {esc(w['title'])} → [bold]{esc(str(dest))}[/]  (README.md, scripts/)")
+    console.print(f"✅ {esc(w['title'])}\n   → [bold]{esc(str(dest))}[/]: README.md (the lesson) and scripts/")
 
 
 @app.command()

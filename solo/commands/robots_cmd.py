@@ -54,16 +54,19 @@ def show(
         keys = {r["slug"], *r.get("cli_types", []), r.get("kind", "").replace(" ", "_")}
         specific = {s.category for s in REGISTRY.values() if keys & set(s.embodiments)}
         general = {s.category for s in REGISTRY.values() if "*" in s.embodiments} - specific
-        skills = sorted(specific) + [f"{c} (any robot)" for c in sorted(general)]
+        skills = sorted(specific)
+        if general:
+            skills.append(f"+ {len(general)} packs for any robot")
     if skills:
-        console.print(f"[bold]Skill packs:[/] {', '.join(skills)}   [dim](solo skills list)[/]")
+        console.print(f"[bold]Skill packs:[/] {esc(', '.join(skills))}  [dim](solo skills list)[/]")
 
     workshops, _ = fetch("workshops", offline=offline)
     mine = [w for w in workshops if r["slug"] in w.get("robots", [])]
     if mine:
         console.print("[bold]Workshops:[/]")
         for w in mine:
-            console.print(f"  {esc(w['id']):<28} {esc(w['title'])}  [dim]({w.get('level', '')}, ~{w.get('duration_min', '?')} min)[/]")
+            console.print(f"  [bold cyan]{esc(w['id'])}[/]  [dim]{esc(w.get('level', ''))} · ~{w.get('duration_min', '?')} min[/]")
+            console.print(f"    {esc(w['title'])}")
     if mine:
         console.print(f"\nStart with: [bold]solo workshops run {mine[0]['id']}[/]")
     console.print(f"[dim]https://hub.getsolo.tech/robots#{r['slug']}[/]")

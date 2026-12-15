@@ -118,6 +118,7 @@ def test_scripts_only_call_real_visible_solo_commands(module, tmp_path):
 def test_list_show_and_filter(cli):
     out = cli("workshops", "list").output
     assert "Solo workshops (bundled)" in out and all(m in out for m in MODULES)
+    assert "intermediate · ~180 min · so101 · smolvla, act" in out
     yam = cli("workshops", "list", "--robot", "bi_yam").output  # a `solo robo` type maps to its Hub slug
     assert "yam-bimanual-vla" in yam and "so101-first-arm" not in yam
     shown = cli("workshops", "show", "so101-first-arm").output

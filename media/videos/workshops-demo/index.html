@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/so101_plan.js"></script>
+    <script src="assets/terminal.js"></script>
+    <script src="assets/arm.js"></script>
+    <style>
+      :root { --ground: #05070f; --ink: #f4f2ff; --muted: #8b8fb0; --purple: #836ae4; --lilac: #ad94f9; --teal: #3d9cc4; --green: #4ade80; --red: #f0506e; --amber: #f5c04e; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; font-family: Inter, sans-serif; color: var(--ink); }
+      .mono { font-family: "JetBrains Mono", monospace; }
+      #bg { position: absolute; inset: 0;
+        background: radial-gradient(circle at 10% 15%, rgba(131,106,228,0.26), transparent 34%),
+                    radial-gradient(circle at 88% 8%, rgba(61,156,196,0.2), transparent 36%),
+                    linear-gradient(145deg, #05070f, #0a1022 45%, #05070f); }
+      #hook { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+      #hook-a { font-size: 30px; color: var(--muted); letter-spacing: 0.16em; text-transform: uppercase; }
+      #hook-b { font-size: 104px; font-weight: 900; letter-spacing: -0.035em; text-align: center; line-height: 1.04; }
+      #hook-b span { background: linear-gradient(90deg, var(--lilac), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+      #tag { position: absolute; left: 100px; top: 54px; font-size: 26px; color: var(--muted); }
+      #tag b { color: var(--lilac); }
+      #term { position: absolute; left: 100px; top: 110px; width: 960px; height: 900px; border-radius: 26px; background: rgba(8,11,24,0.92); border: 1px solid rgba(255,255,255,0.1); overflow: hidden; }
+      #term-bar { height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      #term-bar i { width: 15px; height: 15px; border-radius: 50%; display: inline-block; }
+      #term-bar span { margin-left: 12px; color: var(--muted); font-size: 19px; }
+      #term-body { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 20px 28px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+      .tl { font-size: 19.5px; line-height: 1.4; white-space: pre; color: #c9cde6; }
+      .tl.cmd { color: var(--ink); font-size: 23px; margin: 6px 0; }
+      .tl.cmd .p { color: var(--teal); }
+      .tl.step { color: var(--lilac); font-weight: 700; font-size: 21px; margin-top: 8px; }
+      .tl.route { color: var(--green); }
+      .tl.ok { color: var(--green); }
+      .tl.dim { color: #7d82a6; }
+      .cursor { display: inline-block; width: 11px; height: 22px; background: var(--teal); vertical-align: -3px; margin-left: 3px; }
+
+      #side { position: absolute; left: 1100px; top: 110px; width: 720px; height: 900px; }
+      #steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .st { display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); background: rgba(12,16,34,0.6); font-size: 21px; color: #9aa0c4; }
+      .st .n { width: 34px; height: 34px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; background: rgba(255,255,255,0.06); }
+      .st.on { border-color: rgba(61,156,196,0.75); background: rgba(61,156,196,0.16); color: #fff; }
+      .st.on .n { background: var(--teal); color: #05070f; }
+      .st.done { color: #cfd2ea; }
+      .st.done .n { background: rgba(74,222,128,0.2); color: var(--green); }
+      #routes { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+      .rt { padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.035); opacity: 0; }
+      .rt .q { font-size: 18px; color: var(--muted); }
+      .rt .a { font-size: 22px; margin-top: 4px; display: flex; gap: 12px; align-items: baseline; }
+      .rt .a b { color: var(--lilac); }
+      .rt .a .w { font-size: 17px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(61,156,196,0.6); color: var(--teal); }
+      .rt.safe .a b { color: var(--red); }
+      #arm-wrap { position: absolute; left: 0; top: 420px; width: 720px; height: 480px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08); background: rgba(12,16,34,0.55); overflow: hidden; opacity: 0; }
+      #arm { position: absolute; left: -20px; top: -105px; width: 780px; height: 569px; }
+      #now { position: absolute; right: 16px; top: 14px; font-size: 19px; padding: 6px 14px; border-radius: 999px; background: rgba(61,156,196,0.18); border: 1px solid rgba(61,156,196,0.6); }
+
+      #end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: rgba(5,7,15,0.93); }
+      #end-a { font-size: 92px; font-weight: 900; letter-spacing: -0.035em; text-align: center; line-height: 1.05; }
+      #end-a span { background: linear-gradient(90deg, var(--lilac), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #end-b { display: flex; gap: 18px; }
+      .pill { font-size: 28px; padding: 12px 24px; border-radius: 999px; border: 1px solid rgba(173,148,249,0.5); background: rgba(131,106,228,0.14); }
+      #end-c { font-size: 34px; color: var(--teal); }
+      #end-d { font-size: 26px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="28" data-width="1920" data-height="1080">
+      <div id="bg" class="clip" data-start="0" data-duration="28" data-track-index="0"></div>
+
+      <div id="hook" class="clip" data-start="0" data-duration="3.0" data-track-index="1">
+        <div id="hook-a">Solo workshops</div>
+        <div id="hook-b">Learn Physical AI<br /><span>by running it.</span></div>
+      </div>
+
+      <div id="scene" class="clip" data-start="2.8" data-duration="21.8" data-track-index="1" style="position:absolute;inset:0">
+        <div id="tag"><b>solo workshops</b> &nbsp;·&nbsp; a lesson plus scripts that run <span class="mono">solo</span>, step by step</div>
+        <div id="term">
+          <div id="term-bar"><i style="background:#f0506e"></i><i style="background:#f5c04e"></i><i style="background:#4ade80"></i><span class="mono">~/workshop · real output</span></div>
+          <div id="term-body" class="mono"></div>
+        </div>
+        <div id="side">
+          <div id="steps"></div>
+          <div id="routes"></div>
+          <div id="arm-wrap"><svg id="arm" viewBox="0 0 960 700"></svg><div id="now" class="mono">ready</div></div>
+        </div>
+      </div>
+
+      <div id="end" class="clip" data-start="24.4" data-duration="3.6" data-track-index="2">
+        <div id="end-a">Four modules.<br /><span>From unboxing to a VLA.</span></div>
+        <div id="end-b"><div class="pill" id="pill-a"></div><div class="pill" id="pill-b"></div><div class="pill">one needs no robot</div></div>
+        <div id="end-c" class="mono">$ solo workshops list</div>
+        <div id="end-d">hub.getsolo.tech/workshops</div>
+      </div>
+    </div>
+    <script>
+      const T = window.TERMINAL, D = window.SO101_PLAN;
+      const VIEW = { cx: 380, cy: 465, scale: 2050, yaw: -0.62, pitch: 0.5 };
+      const VISIBLE = 29;          // terminal rows on screen
+      const ARM_START = 17.6, RATE = 0.62;
+
+      // ---- Script: what the terminal shows, built once from the real run (no timing in the text). ----
+      const run = T.run;
+      const idx = (re, from = 0) => { for (let i = from; i < run.length; i++) if (re.test(run[i])) return i; return -1; };
+      const stepAt = [1, 2, 3, 4].map((k) => idx(new RegExp("^Step " + k + "/4")));
+      const seg = (a, b) => run.slice(a, b);
+      // Step 1: header, instructions, the two commands, the top of the skills table.
+      const s1 = seg(stepAt[0], stepAt[0] + 14);
+      // Step 2: header..preview, then the digest, ok and the joints the IK returned.
+      const s2Out = run.slice(stepAt[1], stepAt[2]);
+      const s2 = s2Out.slice(0, 6).concat(s2Out.filter((l) => /"digest"|"ok"|"joints"|^\s+-?\d\.\d+,?$/.test(l)).slice(0, 9));
+      // Step 3: header..preview, then the plan's final status.
+      const s3Out = run.slice(stepAt[2], stepAt[3]);
+      const s3 = s3Out.slice(0, 9).concat(s3Out.filter((l) => /"calls"|"digest"|"skill": "so101_execute_plan"/.test(l)).slice(0, 3), ['  "ok": true']);
+      // Step 4: header and instructions, then the routing decisions and the executed waypoints.
+      const s4Head = seg(stepAt[3], stepAt[3] + 4);
+      const s4Tail = run.slice(idx(/^\$ solo-router|^solo-router is not installed/, stepAt[3])).filter((l) => !/^\s*·\s(reject|signals)/.test(l));
+
+      // Timed events: at video time `at`, append `lines` (kind decides the colour). Commands are typed.
+      const events = [];
+      const add = (at, lines, kind) => events.push({ at, lines, kind });
+      const typeCmd = (at, text, dur) => events.push({ at, cmd: text, dur });
+      typeCmd(3.4, "solo workshops list", 0.7);
+      add(4.25, T.list.slice(0, 15), "dim");
+      typeCmd(5.9, "solo workshops run skills-and-router -y", 0.9);
+      add(7.0, s1, "out");
+      add(9.0, s2, "out");
+      add(11.1, s3, "out");
+      add(13.0, s4Head, "out");
+      const tailAt = (i) => (i < s4Tail.findIndex((l) => /^ok=True/.test(l)) ? 13.6 + i * 0.16 : ARM_START + (i - s4Tail.findIndex((l) => /^ok=True/.test(l))) * 0.55);
+      s4Tail.forEach((l, i) => add(tailAt(i), [l], "out"));
+      add(23.0, ["", "Done. Lesson: solo workshops show skills-and-router"], "ok");
+
+      // Route cards, parsed from the real `solo-router route` output.
+      const routes = [];
+      s4Tail.forEach((l, i) => {
+        const q = l.match(/^\$ solo-router route (.*)$/);
+        if (!q) return;
+        const a = (s4Tail[i + 1] || "").match(/^(\w+) -> (\S+) @ (\w+) \(~(\d+)ms\)/);
+        if (a) routes.push({ q: q[1].split(" -")[0].replace(/^'|'$/g, ""), decision: a[1], model: a[2], where: a[3], ms: a[4], at: tailAt(i + 1) });
+      });
+
+      function classify(line, kind) {
+        if (kind === "dim") return "dim";
+        if (/^Step \d\/4/.test(line)) return "step";
+        if (/ -> .* @ /.test(line)) return "route";
+        if (/^ok=True|"ok": true|^Done/.test(line)) return "ok";
+        if (/^\s*·/.test(line)) return "dim";
+        return kind === "ok" ? "ok" : "";
+      }
+      const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+      // ---- Pure render of the whole right/left state at video time t. ----
+      const body = document.getElementById("term-body");
+      function renderTerminal(t) {
+        const rows = [];
+        let typing = null;
+        for (const e of events) {
+          if (t < e.at) continue;
+          if (e.cmd !== undefined) {
+            const n = Math.min(e.cmd.length, Math.round(((t - e.at) / e.dur) * e.cmd.length));
+            rows.push({ cls: "cmd", html: '<span class="p">$ </span>' + esc(e.cmd.slice(0, n)) });
+            if (n < e.cmd.length) typing = rows.length - 1;
+          } else {
+            for (const l of e.lines) rows.push({ cls: classify(l, e.kind), html: esc(l.length > 78 ? l.slice(0, 77) + "…" : l) || "&nbsp;" });
+          }
+        }
+        const shown = rows.slice(-VISIBLE);
+        body.innerHTML = shown.map((r, i) => '<div class="tl ' + r.cls + '">' + r.html +
+          (typing !== null && i === shown.length - 1 - (rows.length - 1 - typing) ? '<span class="cursor"></span>' : "") + "</div>").join("");
+      }
+
+      const STEP_T = [7.0, 9.0, 11.1, 13.0], END_T = 23.0;
+      const titles = [1, 2, 3, 4].map((k) => run[stepAt[k - 1]].replace(/^Step \d\/4: /, ""));
+      document.getElementById("steps").innerHTML = titles.map((ti, i) =>
+        '<div class="st" id="st-' + i + '"><span class="n">' + (i + 1) + "</span>" + esc(ti) + "</div>").join("");
+      document.getElementById("routes").innerHTML = routes.map((r, i) =>
+        '<div class="rt' + (r.decision === "emergency_stop" ? " safe" : "") + '" id="rt-' + i + '"><div class="q mono">"' + esc(r.q) + '"</div>' +
+        '<div class="a"><b class="mono">' + esc(r.model) + '</b><span class="w mono">' + r.where + " · ~" + r.ms + 'ms</span><span class="mono" style="font-size:17px;color:#8b8fb0">' + r.decision + "</span></div></div>").join("");
+      document.getElementById("pill-a").textContent = "beginner → advanced";
+      document.getElementById("pill-b").textContent = "21 runnable steps";
+
+      function renderSide(t) {
+        STEP_T.forEach((s, i) => {
+          const el = document.getElementById("st-" + i);
+          const on = t >= s && (i === 3 ? t < END_T : t < STEP_T[i + 1]);
+          el.className = "st" + (on ? " on" : t >= s ? " done" : "");
+        });
+        routes.forEach((r, i) => {
+          const el = document.getElementById("rt-" + i);
+          const k = Math.max(0, Math.min(1, (t - r.at) / 0.35));
+          el.style.opacity = k; el.style.transform = "translateY(" + (1 - k) * 14 + "px)";
+        });
+        const a = Math.max(0, Math.min(1, (t - (ARM_START - 0.6)) / 0.4));
+        document.getElementById("arm-wrap").style.opacity = a;
+        const robotT = Math.max(0, Math.min(D.duration, (t - ARM_START) * RATE));
+        const f = SoloArm.draw(document.getElementById("arm"), D, robotT, { view: VIEW });
+        let active = -1;
+        D.steps.forEach((s, i) => { if (f.idx > s.from && f.idx <= s.to) active = i; });
+        document.getElementById("now").textContent =
+          robotT <= 0 ? "solo skills · ready" : robotT >= D.duration ? "done · cube in bowl" : D.plan[active] || "…";
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#hook-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+      tl.fromTo("#hook-b", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.55);
+      tl.fromTo("#hook", { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.96, duration: 0.35, ease: "power2.in", immediateRender: false }, 2.6);
+      tl.fromTo(["#tag", "#term", "#side"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.08 }, 2.85);
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: 28, duration: 28, ease: "none", onUpdate: () => { renderTerminal(clock.t); renderSide(clock.t); } }, 0);
+      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 24.4);
+      tl.fromTo("#end-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 24.55);
+      tl.fromTo(["#end-b", "#end-c", "#end-d"], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", stagger: 0.18 }, 25.0);
+      renderTerminal(0); renderSide(0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
