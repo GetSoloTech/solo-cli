@@ -184,5 +184,11 @@ def setup_usb_cmd(
     setup_usb(auto_confirm=yes)
 
 
+# `solo skills ...`: the sub-app only imports typer and rich; solo.skills loads inside each command.
+from solo.commands.skills import app as _skills_app  # noqa: E402
+
+app.add_typer(_skills_app, name="skills")
+
+
 if __name__ == "__main__":
     app()

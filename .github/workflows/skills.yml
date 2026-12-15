@@ -1,0 +1,32 @@
+name: skills
+
+on:
+  push:
+    branches: [main]
+    paths: ["solo/skills/**", "solo/commands/skills.py", "skills/**", "tests/skills/**", "scripts/build_skills.py", ".github/workflows/skills.yml"]
+  pull_request:
+    paths: ["solo/skills/**", "solo/commands/skills.py", "skills/**", "tests/skills/**", "scripts/build_skills.py", ".github/workflows/skills.yml"]
+
+jobs:
+  determinism:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # solo.skills is standard library only, so this skips solo-cli's heavy robotics dependencies.
+      - run: pip install pytest pyyaml typer rich
+      # Optional: enables the solo-router integration tests, which skip if it is missing.
+      - run: pip install git+https://github.com/ddiddi/solo-router || echo "solo-router not installed; integration tests will skip"
+        shell: bash
+      # The same golden digests on every OS, CPU and Python version: that is the determinism contract.
+      - run: python -m pytest -q tests/skills
+        env:
+          PYTHONPATH: .
+      - run: python scripts/build_skills.py --check

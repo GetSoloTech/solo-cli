@@ -1,0 +1,47 @@
+# Solo skills overlay for solo-router (https://github.com/ddiddi/solo-router).
+#
+# Merge into your router.yaml with:
+#   solo skills router-config --merge path/to/router.yaml > my-fleet.yaml
+#   solo-router -c my-fleet.yaml serve --proxy
+#
+# What it adds:
+#   signals.intent.skill   instructions that name skills (move_above, astar_grid, ...) get intent "skill".
+#                          It is appended last, so a tie with manipulation still goes to the learned policy.
+#   models: solo-skills    (served by `solo skills serve`) an onboard, deterministic action backend; /v1/actions forwards to its /act.
+#   decisions: deterministic_skills   priority 310 (above realtime_manipulation, below emergency_stop).
+#
+# To force a deterministic route regardless of wording, send robot.overrides = {"intent": "skill"}.
+
+signals:
+  intent:
+    skill: [move_above, grasp, lift, release, go_home, so101_execute_plan, so101_inverse_kinematics,
+            so101_forward_kinematics, dh_forward_kinematics, planar_2link_ik, joint_trajectory,
+            trapezoidal_profile, min_jerk_trajectory, cartesian_path, top_down_grasp, place_pose,
+            astar_grid, inflate_obstacles, pure_pursuit, diff_drive_wheel_speeds, diff_drive_odometry,
+            pid_step, deproject_pixel, project_point, bbox_ground_point, compose_poses, invert_pose,
+            transform_points, euler_to_quat, quat_to_euler, workspace_check, sphere_collision_check,
+            apply_guardrails]
+
+models:
+  - name: solo-skills
+    role: action
+    # solo-router v0.1 forwards /v1/actions to a model's /act only for kinds `vla` and `nav`,
+    # so solo-skills registers as `vla` to receive actions. It is not a learned model.
+    kind: vla
+    location: onboard
+    p50_latency_ms: 1
+    max_hz: 1000
+    quality: 0.9
+    power_w: 1
+    embodiments: ["*"]
+    safety_tier: 3
+    base_url: http://127.0.0.1:8300
+    description: Deterministic skill executor (solo-cli `solo skills serve`). Closed-form IK, trajectories, grasps, grid planning
+      and safety checks. Same input, same output, with a SHA-256 digest per call. Never a learned model.
+
+decisions:
+  - name: deterministic_skills
+    priority: 310
+    when: { intent: skill }
+    candidates: [solo-skills]
+    algorithm: static
