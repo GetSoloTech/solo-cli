@@ -2,7 +2,9 @@
 
 The command starts a small HTTP bridge on 127.0.0.1 and opens Solo App with the bridge's port and a
 one-time token in the URL fragment (fragments are never sent to a server). Solo App then reads this
-machine's status and can send chat requests to the model `solo serve` runs, through the bridge.
+machine's status and can send chat requests to a local engine through the bridge: the one named with
+`--engine/--url`, else the solo-swarm node's OpenAI-compatible API on :8899, else a server an older
+`solo serve` recorded in config.json.
 
 The bridge only answers:
   - requests that carry the token (``Authorization: Bearer <token>``), and
@@ -37,6 +39,8 @@ APP_URL_DEFAULT = "https://app.getsolo.tech"
 DEFAULT_PORT = 41414
 BRIDGE_VERSION = 1
 DEV_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+# The solo-swarm node's OpenAI-compatible API (`solo swarm join`).
+NODE_URL = os.environ.get("SOLO_NODE_URL", "http://127.0.0.1:8899/v1")
 # Largest request body the bridge forwards (chat requests with images can be large).
 MAX_BODY = 32 * 1024 * 1024
 
@@ -119,11 +123,28 @@ def logged_in() -> bool:
     return (solo_dir() / "token").exists()
 
 
-def status_payload(config: dict, engine_reachable: Optional[bool]) -> dict:
-    # Reuse `solo swarm`'s helpers so both commands agree on the active server and the node state.
+def resolve_engine(config: dict, explicit: Optional[dict] = None, node_up: Optional[bool] = None) -> Optional[dict]:
+    """The engine Solo App chats with: `--engine/--url`, else the swarm node if it answers, else a legacy server.
+
+    `node_up` lets callers (and tests) pass in whether the node answered; by default it is probed.
+    """
     from solo.commands import swarm
 
-    engine = swarm.active_engine(config)
+    if explicit and explicit.get("url"):
+        return {"engine": explicit["engine"], "url": explicit["url"].rstrip("/"), "model": explicit.get("model") or ""}
+    if node_up is None:
+        node_up = _engine_get(NODE_URL + "/models", timeout=1.0) is not None
+    if node_up:
+        return {"engine": "solo-swarm", "url": NODE_URL, "model": ""}
+    return swarm.active_engine(config)
+
+
+def status_payload(config: dict, engine_reachable: Optional[bool], engine: Optional[dict] = None) -> dict:
+    # Reuse `solo swarm`'s helpers so both commands agree on the node state.
+    from solo.commands import swarm
+
+    if engine is None:
+        engine = swarm.active_engine(config)
     return {
         "hub": {"logged_in": logged_in()},
         "server": None if not engine else {**engine, "reachable": bool(engine_reachable)},
@@ -150,7 +171,7 @@ def _engine_get(url: str, timeout: float = 2.0) -> Optional[bytes]:
         return None
 
 
-def make_handler(token: str, origins: List[str]):
+def make_handler(token: str, origins: List[str], explicit: Optional[dict] = None):
     class Handler(BaseHTTPRequestHandler):
         server_version = "solo-ui-bridge"
 
@@ -196,18 +217,14 @@ def make_handler(token: str, origins: List[str]):
             if self.path == "/v1/hello":
                 self._send(200, hello_payload(config, cli_version()))
             elif self.path == "/v1/status":
-                from solo.commands import swarm
-
-                engine = swarm.active_engine(config)
+                engine = resolve_engine(config, explicit)
                 reachable = None if not engine else _engine_get(engine["url"] + "/models") is not None
-                self._send(200, status_payload(config, reachable))
+                self._send(200, status_payload(config, reachable, engine))
             elif self.path == "/v1/models":
-                from solo.commands import swarm
-
-                engine = swarm.active_engine(config)
+                engine = resolve_engine(config, explicit)
                 raw = _engine_get(engine["url"] + "/models") if engine else None
                 if raw is None:
-                    self._send(503, {"error": "no local model server; run `solo serve`"})
+                    self._send(503, {"error": "no local engine; run `solo swarm join --engine <engine>`"})
                     return
                 try:
                     self._send(200, json.loads(raw))
@@ -222,11 +239,9 @@ def make_handler(token: str, origins: List[str]):
             if self.path != "/v1/chat/completions":
                 self._send(404, {"error": "not found"})
                 return
-            from solo.commands import swarm
-
-            engine = swarm.active_engine(load_config())
+            engine = resolve_engine(load_config(), explicit)
             if not engine:
-                self._send(503, {"error": "no local model server; run `solo serve`"})
+                self._send(503, {"error": "no local engine; run `solo swarm join --engine <engine>`"})
                 return
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 0 or length > MAX_BODY:
@@ -263,9 +278,9 @@ def make_handler(token: str, origins: List[str]):
     return Handler
 
 
-def start_bridge(port: int, token: str, origins: List[str]) -> ThreadingHTTPServer:
+def start_bridge(port: int, token: str, origins: List[str], explicit: Optional[dict] = None) -> ThreadingHTTPServer:
     """Bind 127.0.0.1:port (or a free port if that one is taken)."""
-    handler = make_handler(token, origins)
+    handler = make_handler(token, origins, explicit)
     try:
         return ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:
@@ -274,10 +289,21 @@ def start_bridge(port: int, token: str, origins: List[str]) -> ThreadingHTTPServ
 
 # ---------------------------------------------------------------- command
 
-def ui(port: int = DEFAULT_PORT, open_browser: bool = True, path: str = "/connect") -> None:
+def ui(port: int = DEFAULT_PORT, open_browser: bool = True, path: str = "/connect",
+       engine: Optional[str] = None, url: Optional[str] = None) -> None:
+    from solo.commands import swarm
+
+    try:
+        explicit = swarm.explicit_engine(engine, url)
+    except ValueError as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(2)
+    if explicit and not explicit.get("url"):
+        console.print("[red]--engine needs --url too, e.g. --url http://127.0.0.1:8000/v1[/red]")
+        raise typer.Exit(2)
     token = secrets.token_urlsafe(24)
     base = app_url()
-    server = start_bridge(port, token, allowed_origins(base))
+    server = start_bridge(port, token, allowed_origins(base), explicit)
     bound = server.server_address[1]
     url = connect_url(base, bound, token, path)
 

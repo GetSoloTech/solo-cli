@@ -7,17 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+- **solo-cli is now robots + Solo Hub assets; model serving moved to [solo-router](https://github.com/ddiddi/solo-router).**
+  `solo serve`, `status`, `stop`, `test`, `list` and `benchmark` and their Ollama / vLLM / llama.cpp / Docker code
+  (about 2,400 lines) are removed. The commands remain, hidden, for one release: each prints the solo-router /
+  solo-swarm equivalent (`solo serve -s llama.cpp -m X` → `solo-swarm local launch llamacpp --model X`) and exits 2.
+  `solo status <org/model>` still reports Hub training status.
+- `solo setup` asks for your robot instead of a model server, offers a Solo Hub login, and drops the old `server` key.
+- `solo download` → `solo models download`, `solo setup-usb` → `solo robo --setup-usb` (old names kept as hidden aliases).
+- GPU detection no longer crashes when GPUtil is missing or broken (it imports `distutils`, removed in Python 3.12).
+
 ### Added
 - `solo ui`: opens Solo App (app.getsolo.tech, the WebGPU web app) in the browser, paired with this machine through
   a bridge on `127.0.0.1` (`--port`, `--no-browser`). The bridge serves `/v1/hello`, `/v1/status`, `/v1/models`
-  and proxies `/v1/chat/completions` to the model `solo serve` runs. It answers only Solo App's origin (plus
-  `localhost:3000` and `SOLO_UI_ALLOWED_ORIGINS`) and requests with the one-time token from the link.
-  `SOLO_APP_URL` points it at another deployment.
-- `solo swarm`: share the model `solo serve` runs with the solo-swarm network and use other members' machines.
-  `join` registers the active Ollama, vLLM or llama.cpp server as a seeder and starts a node (`--no-share`,
-  `--bootstrap`, `--foreground`, `--dry-run`); `leave` stops it; `install` fetches the solo-swarm binary;
-  `wallet`, `network`, `leaderboard`, `privacy`, `connect` and `chat` pass through to it.
-- `solo setup` and `solo serve` end with a pointer to `solo swarm join`.
+  and proxies `/v1/chat/completions` to a local engine: `--engine/--url`, else the swarm node's API on :8899, else
+  a server an older `solo serve` recorded. It answers only Solo App's origin (plus `localhost:3000` and
+  `SOLO_UI_ALLOWED_ORIGINS`) and requests with the one-time token from the link. `SOLO_APP_URL` points it at
+  another deployment.
+- `solo swarm` (#92): share a local model with the solo-swarm network and use other members' machines. `join`
+  registers an engine (`--engine/--url/--model`, a server an older `solo serve` recorded, or whatever
+  `solo-swarm local detect` finds) and starts a node (`--no-share`, `--bootstrap`, `--foreground`, `--dry-run`);
+  `leave` stops it; `install` fetches the binary; `wallet`, `network`, `leaderboard`, `privacy`, `connect` and
+  `chat` pass through to it. The moved `serve`/`status`/`stop`/`test` stubs point at these commands.
+- `solo robots list|show`: the robots solo-cli drives, the `solo robo` types and policies for each, their skill packs
+  and workshops. `solo models list|show|download|status|finetune`: Solo Hub models from the terminal.
+- `solo workshops list|show|get|run`: hands-on modules (written lesson + numbered scripts that call `solo`):
+  `so101-first-arm`, `so101-imitation-learning`, `skills-and-router` (no robot needed) and `yam-bimanual-vla`.
+  `run` explains each step, previews its commands, asks, runs it, and on failure says `--from N` to resume.
+- Robots, skills and workshops come from Solo Hub (`GET /api/v1/{robots,skills,workshops}`) with the bundled copy as
+  the offline fallback; Hub-only workshops are downloaded file by file.
+- `tests/cli` (63 tests, no robot or network): every workshop script runs under bash with a recording `solo` stub and
+  each call is parsed by the real command tree (unknown options, renamed or hidden commands fail the build); the
+  `skills-and-router` module runs end to end; the index is checked against the manifests. New `cli` CI job on Linux,
+  macOS and Windows.
 - **I2RT YAM bimanual robot** (`bi_yam`): two YAM follower arms and two teaching-handle leaders over CAN bus,
   supported in `solo robo --motors / --calibrate / --teleop / --record / --replay / --inference`. Drivers live in
   `solo/robots/yam` as LeRobot `Robot` / `Teleoperator` plugins; install the I2RT SDK with `pip install "solo-cli[yam]"`.

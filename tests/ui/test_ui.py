@@ -60,6 +60,25 @@ def test_status_payload_never_contains_hub_token(tmp_path, monkeypatch):
     assert "secret-hub-token" not in json.dumps(payload)
 
 
+def test_resolve_engine_prefers_flags_then_node_then_legacy(tmp_path, monkeypatch):
+    monkeypatch.setenv("SOLO_HOME", str(tmp_path))
+    legacy = {"active_model": {"server": "ollama", "name": "llama3.2", "port": 5070}}
+    explicit = {"engine": "vllm", "url": "http://127.0.0.1:8000/v1/", "model": ""}
+    assert ui.resolve_engine(legacy, explicit, node_up=True)["url"] == "http://127.0.0.1:8000/v1"
+    assert ui.resolve_engine(legacy, None, node_up=True) == {"engine": "solo-swarm", "url": ui.NODE_URL, "model": ""}
+    assert ui.resolve_engine(legacy, None, node_up=False)["engine"] == "ollama"
+    assert ui.resolve_engine({}, None, node_up=False) is None
+
+
+def test_ui_rejects_engine_without_url_or_unknown_engine():
+    import typer
+
+    for kwargs in ({"engine": "vllm"}, {"engine": "nope", "url": "http://127.0.0.1:1/v1"}):
+        with pytest.raises(typer.Exit) as exc:
+            ui.ui(port=0, open_browser=False, **kwargs)
+        assert exc.value.exit_code == 2
+
+
 def test_status_payload_without_server(tmp_path, monkeypatch):
     monkeypatch.setenv("SOLO_HOME", str(tmp_path))
     payload = ui.status_payload({}, engine_reachable=None)
@@ -108,6 +127,7 @@ def bridge(tmp_path, monkeypatch):
         "hardware": {"os": "Linux", "gpu_vendor": "NVIDIA"},
         "active_model": {"server": "vllm", "name": "llama3.2", "port": engine.server_address[1]},
     }))
+    monkeypatch.setattr(ui, "NODE_URL", "http://127.0.0.1:9/v1")  # no swarm node here; use the recorded server
     server = _serve(ui.start_bridge(0, TOKEN, ui.allowed_origins(APP)))
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()

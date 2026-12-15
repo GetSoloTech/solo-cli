@@ -1,0 +1,33 @@
+name: cli
+
+on:
+  push:
+    branches: [main]
+    paths: ["solo/**", "tests/cli/**", "setup.py", ".github/workflows/cli.yml"]
+  pull_request:
+    paths: ["solo/**", "tests/cli/**", "setup.py", ".github/workflows/cli.yml"]
+
+jobs:
+  cli:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # The CLI surface, Hub catalog and workshops need no robotics stack, GPU or network.
+      - run: pip install pytest pyyaml typer rich requests psutil
+      # Optional: lets the skills-and-router workshop test check real routing decisions.
+      - run: pip install git+https://github.com/ddiddi/solo-router || echo "solo-router not installed; routing asserts will skip"
+        shell: bash
+      - run: python -m pytest -q tests/cli
+        env:
+          PYTHONPATH: .
+      - run: python -m solo.cli workshops index --check
+        env:
+          PYTHONPATH: .

@@ -1,9 +1,17 @@
 import typer
 from typing import Optional
 
-app = typer.Typer()
+app = typer.Typer(
+    help=(
+        "Solo CLI: run robots (setup, calibrate, teleop, record, train, deploy) and manage their "
+        "assets on Solo Hub: robots, models, skills and workshops. LLM/VLM serving and routing "
+        "live in solo-router."
+    ),
+    no_args_is_help=True,
+)
 
-# Lazy-loaded commands to improve CLI startup performance
+# Commands import their implementation inside the function body, so `solo --help` stays fast.
+
 
 @app.command()
 def robo(
@@ -20,10 +28,11 @@ def robo(
     teleop: bool = typer.Option(False, "--teleop", help="Start teleoperation (requires calibrated arms)"),
     record: bool = typer.Option(False, "--record", help="Record data for training (requires calibrated arms)"),
     train: bool = typer.Option(False, "--train", help="Train a model (requires recorded data)"),
-    inference: bool = typer.Option(False, "--inference", help="Run inference on a pre-trained model"),
+    inference: bool = typer.Option(False, "--inference", help="Run a trained policy on the robot"),
     replay: bool = typer.Option(False, "--replay", help="Replay actions from a recorded dataset episode"),
     scan: bool = typer.Option(False, "--scan", help="Scan for connected motors on all serial ports"),
     diagnose: bool = typer.Option(False, "--diagnose", help="Run detailed connection diagnostics on all ports"),
+    setup_usb: bool = typer.Option(False, "--setup-usb", help="Set up USB serial permissions for the arms (once per machine)"),
     yes: bool = typer.Option(False, "--yes", "-y", help="Automatically use saved settings if available"),
     # Replay-specific options (non-interactive)
     dataset: Optional[str] = typer.Option(None, "--dataset", help="Dataset repository ID for replay (e.g., 'organize_fennel_seed')"),
@@ -32,8 +41,12 @@ def robo(
     fps: Optional[int] = typer.Option(None, "--fps", help="Frames per second for replay (default: 30)"),
 ):
     """
-    Robotics operations: motor setup, calibration, teleoperation, data recording, training, replay, and inference
+    Robotics operations: USB setup, motor setup, calibration, teleoperation, recording, training, replay and inference
     """
+    if setup_usb:
+        from solo.commands.setup_usb import setup_usb as _setup_usb
+        _setup_usb(auto_confirm=yes)
+        return
     if scan:
         from solo.commands.robots.lerobot.scan import scan_motors
         scan_motors()
@@ -49,89 +62,10 @@ def robo(
 @app.command()
 def setup():
     """
-    Set up Solo CLI environment with interactive prompts and saves configuration to config.json.
+    Get this machine ready: HuggingFace login, hardware check, your robot, and Solo Hub login.
     """
     from solo.main import setup as _setup
     _setup()
-
-
-@app.command()
-def serve(
-    model: Optional[str] = typer.Option(None, "--model", "-m", help="""Model name or path. Can be:
-    - HuggingFace repo ID (e.g., 'meta-llama/Llama-3.2-1B-Instruct')
-    - Ollama model Registry (e.g., 'llama3.2')
-    - Local path to a model file (e.g., '/path/to/model.gguf')
-    If not specified, the default model from configuration will be used."""),
-    server: Optional[str] = typer.Option(None, "--server", "-s", help="Server type (ollama, vllm, llama.cpp)"), 
-    port: Optional[int] = typer.Option(None, "--port", "-p", help="Port to run the server on"),
-    ui: Optional[bool] = typer.Option(True, "--ui", help="Start the UI for the server")
-):
-    """Start a model server with the specified model.
-    
-    If no server is specified, uses the server type from configuration.
-    To set up your configuration, run 'solo setup' first.
-    """
-    from solo.commands.serve import serve as _serve
-    _serve(model, server, port, ui)
-
-
-@app.command()
-def status(
-    model: Optional[str] = typer.Argument(None, help="Model identifier (org/model_name) to check training status on Solo Hub"),
-):
-    """Check system status, or check a model's training status on Solo Hub.
-
-    Without arguments: shows running models, system status, and configuration.
-    With a model identifier: checks the model's training status on Solo Hub.
-    """
-    if model:
-        from solo.commands.model_status import model_status as _model_status
-        _model_status(model)
-    else:
-        from solo.commands.status import status as _status
-        _status()
-
-
-@app.command()
-def ui(
-    port: int = typer.Option(41414, "--port", "-p", help="Local port for the bridge (a free one is used if taken)"),
-    no_browser: bool = typer.Option(False, "--no-browser", help="Print the link instead of opening the browser"),
-):
-    """Open Solo App (app.getsolo.tech) in your browser, connected to this machine."""
-    from solo.commands.ui import ui as _ui
-
-    _ui(port=port, open_browser=not no_browser)
-
-
-@app.command(name="list")
-def list_models():
-    """
-    List all downloaded models available in HuggingFace cache and Ollama.
-    """
-    from solo.commands.models_list import list as _list
-    _list()
-
-
-@app.command()
-def test(
-    timeout: Optional[int] = typer.Option(None, "--timeout", "-t", help="Request timeout in seconds. Default is 30s for vLLM/Llama.cpp and 120s for Ollama.")
-):
-    """
-    Test if the Solo CLI is running correctly.
-    Performs an inference test to verify server functionality.
-    """
-    from solo.commands.test import test as _test
-    _test(timeout)
-
-
-@app.command()
-def stop(name: str = typer.Option("", help="Server type to stop (e.g., 'ollama', 'vllm', 'llama.cpp')")):
-    """
-    Stops Solo CLI services. If a server type is specified (e.g., 'ollama', 'vllm', 'llama.cpp'),
-    only that specific service will be stopped. Otherwise, all Solo services will be stopped.
-    """
-    from solo.commands.stop import stop as _stop
-    _stop(name)
 
 
 @app.command()
@@ -163,42 +97,103 @@ def whoami():
     _whoami()
 
 
+
 @app.command()
+def ui(
+    port: int = typer.Option(41414, "--port", "-p", help="Local port for the bridge (a free one is used if taken)"),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Print the link instead of opening the browser"),
+    engine: Optional[str] = typer.Option(None, "--engine", help="Engine Solo App chats with (vllm, ollama, llamacpp, sglang); default: the local swarm node"),
+    url: Optional[str] = typer.Option(None, "--url", help="OpenAI-compatible base URL of that engine, e.g. http://127.0.0.1:8000/v1"),
+):
+    """Open Solo App (app.getsolo.tech) in your browser, connected to this machine."""
+    from solo.commands.ui import ui as _ui
+
+    _ui(port=port, open_browser=not no_browser, engine=engine, url=url)
+
+# Solo Hub asset groups. Each sub-app imports only typer and rich at load time.
+from solo.commands.robots_cmd import app as _robots_app  # noqa: E402
+from solo.commands.models import app as _models_app  # noqa: E402
+from solo.commands.skills import app as _skills_app  # noqa: E402
+from solo.commands.workshops import app as _workshops_app  # noqa: E402
+
+app.add_typer(_robots_app, name="robots")
+app.add_typer(_models_app, name="models")
+app.add_typer(_skills_app, name="skills")
+app.add_typer(_workshops_app, name="workshops")
+
+
+# ------------------------------------------------------------------ aliases kept for old scripts
+
+
+@app.command(hidden=True)
 def download(
     model: str = typer.Argument(..., help="Model identifier: 'org/model_name' or 'solo:org/model_name'"),
     local_dir: str = typer.Option(None, "--local-dir", "-d", help="Download into a local directory instead of the cache"),
 ):
-    """
-    Downloads a model from Solo Hub.
-
-    Accepts both 'org/model_name' and 'solo:org/model_name' formats.
-    Requires authentication via 'solo login' first.
-    """
+    """Alias of `solo models download`."""
     from solo.commands.download import download as _download
     _download(model, local_dir=local_dir)
 
 
-@app.command(name="setup-usb")
-def setup_usb_cmd(
-    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt (Linux only)")
-):
-    """
-    Set up USB permissions for LeRobot-compatible robot arms.
-    
-    On Linux: Installs udev rules and adds user to dialout group.
-    On macOS: Checks for connected devices and provides driver info.
-    
-    Supports Koch (Dynamixel), SO100/SO101 (Feetech/Waveshare) arms.
-    Run once after installing solo-cli.
-    """
+@app.command(name="setup-usb", hidden=True)
+def setup_usb_cmd(yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt (Linux only)")):
+    """Alias of `solo robo --setup-usb`."""
     from solo.commands.setup_usb import setup_usb
     setup_usb(auto_confirm=yes)
 
 
-# `solo skills ...`: the sub-app only imports typer and rich; solo.skills loads inside each command.
-from solo.commands.skills import app as _skills_app  # noqa: E402
+# ------------------------------------------------------------------ moved to solo-router / solo-swarm
 
-app.add_typer(_skills_app, name="skills")
+_PASS = {"allow_extra_args": True, "ignore_unknown_options": True}
+
+
+@app.command(hidden=True, context_settings=_PASS)
+def serve(
+    model: Optional[str] = typer.Option(None, "--model", "-m"),
+    server: Optional[str] = typer.Option(None, "--server", "-s"),
+):
+    """Moved: serve models with solo-swarm."""
+    from solo.commands.moved import moved
+    moved("serve", engine=server, model=model)
+
+
+@app.command(hidden=True, context_settings=_PASS)
+def status(model: Optional[str] = typer.Argument(None)):
+    """Moved: `solo models status <org/model>`, or solo-swarm for servers."""
+    if model:
+        from solo.commands.model_status import model_status
+        model_status(model)
+        return
+    from solo.commands.moved import moved
+    moved("status")
+
+
+@app.command(hidden=True, context_settings=_PASS)
+def stop():
+    """Moved to solo-swarm."""
+    from solo.commands.moved import moved
+    moved("stop")
+
+
+@app.command(hidden=True, context_settings=_PASS)
+def test():
+    """Moved to solo-router."""
+    from solo.commands.moved import moved
+    moved("test")
+
+
+@app.command(name="list", hidden=True, context_settings=_PASS)
+def list_models():
+    """Moved: `solo models list`, or solo-swarm for local engines."""
+    from solo.commands.moved import moved
+    moved("list")
+
+
+@app.command(hidden=True, context_settings=_PASS)
+def benchmark():
+    """Moved to solo-swarm."""
+    from solo.commands.moved import moved
+    moved("benchmark")
 
 # `solo swarm ...`: share the served model with the solo-swarm network. Imports typer and rich only.
 from solo.commands.swarm import app as _swarm_app  # noqa: E402

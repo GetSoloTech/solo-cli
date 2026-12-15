@@ -76,8 +76,37 @@ def test_join_commands():
         ["solo-swarm", "node", "--bootstrap", "a:7470,b:7470"],
     ]
     assert "--no-share" in swarm.join_commands("solo-swarm", engine, share=False)[1]
-    # Nothing served: still joins, on grace credit.
+    # Nothing to share: still joins, on grace credit.
     assert swarm.join_commands("solo-swarm", None) == [["solo-swarm", "init"], ["solo-swarm", "node"]]
+    # No engine known: let solo-swarm find running ones; never when the user opted out of sharing.
+    assert swarm.join_commands("solo-swarm", None, detect=True)[1] == ["solo-swarm", "local", "detect", "--add"]
+    assert swarm.join_commands("solo-swarm", None, share=False, detect=True) == [["solo-swarm", "init"], ["solo-swarm", "node"]]
+    # A named engine on its default port, with a model.
+    named = swarm.explicit_engine("llama.cpp", None, "qwen3-8b")
+    assert swarm.join_commands("solo-swarm", named)[1] == ["solo-swarm", "local", "add", "llamacpp", "--model", "qwen3-8b", "--slots", "4"]
+
+
+def test_explicit_engine_names_match_solo_swarm():
+    for given, expected in [("vllm", "vllm"), ("Ollama", "ollama"), ("llama.cpp", "llamacpp"), ("sglang", "sglang"),
+                            ("lmstudio", "lmstudio"), ("magnitude", "magnitude")]:
+        assert swarm.explicit_engine(given, None)["engine"] == expected
+    assert swarm.explicit_engine(None, "http://x") is None
+    with pytest.raises(ValueError, match="unknown engine"):
+        swarm.explicit_engine("tgi", None)
+
+
+def test_join_without_solo_serve_detects_or_uses_the_named_engine(env):
+    home, calls = env
+    out = runner.invoke(swarm.app, ["join", "--dry-run"])
+    assert out.exit_code == 0 and "local detect --add" in out.output and "solo serve" not in out.output
+    named = runner.invoke(swarm.app, ["join", "--dry-run", "--engine", "vllm", "--url", "http://127.0.0.1:8000/v1"])
+    assert "local add vllm --url http://127.0.0.1:8000/v1 --slots 4" in named.output
+    # A named engine wins over a server an older `solo serve` recorded.
+    serve_config(home, "ollama", 5070)
+    assert "local add vllm" in runner.invoke(swarm.app, ["join", "--dry-run", "-e", "vllm"]).output
+    bad = runner.invoke(swarm.app, ["join", "--dry-run", "--engine", "tgi"])
+    assert bad.exit_code == 2 and "unknown engine" in bad.output
+    assert calls() == []
 
 
 def test_join_dry_run_prints_the_plan(env):
@@ -105,14 +134,14 @@ def test_join_registers_the_served_model_then_leave_stops_the_node(env):
     assert _wait(lambda: swarm.running_pid() is None)
 
 
-def test_join_explains_a_server_that_is_not_running(env, monkeypatch):
+def test_join_explains_an_engine_that_is_not_running(env, monkeypatch):
     home, _ = env
     serve_config(home)
     monkeypatch.setenv("FAKE_FAIL_LOCAL", "1")
     out = runner.invoke(swarm.app, ["join"])
     assert out.exit_code == 1
     text = " ".join(out.output.split())  # rich wraps long lines
-    assert "not reachable" in text and "solo status" in text
+    assert "not reachable" in text and "solo-swarm local launch" in text and "--engine vllm" in text
     assert swarm.running_pid() is None
 
 
@@ -141,7 +170,7 @@ def _wait(cond, seconds=5.0):
 # ---------------------------------------------------------------- end to end, real binary
 
 class _Engine(BaseHTTPRequestHandler):
-    """A stand-in for the OpenAI-compatible server `solo serve` starts."""
+    """A stand-in for a local OpenAI-compatible engine (vLLM, Ollama, llama.cpp, ...)."""
 
     def log_message(self, *a):
         pass
@@ -160,7 +189,7 @@ class _Engine(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Connection", "close")
         self.end_headers()
-        for word in ["served", "by", "solo", "serve"]:
+        for word in ["served", "by", "a", "local", "engine"]:
             chunk = {"choices": [{"index": 0, "delta": {"content": word + " "}, "finish_reason": None}]}
             self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
         self.wfile.write(b'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')
@@ -178,8 +207,8 @@ def test_end_to_end_with_the_real_binary(tmp_path, monkeypatch):
     monkeypatch.setenv("SOLO_HOME", str(home))
     monkeypatch.setenv("SOLO_SWARM_HOME", str(tmp_path / "swarm"))
     monkeypatch.setenv("SOLO_SWARM_BIN", os.environ["SOLO_SWARM_REAL_BIN"])
-    serve_config(home, "vllm", engine.server_address[1], "llama3.2-1b")
-    out = runner.invoke(swarm.app, ["join", "--http", "127.0.0.1:18899"])
+    url = f"http://127.0.0.1:{engine.server_address[1]}/v1"
+    out = runner.invoke(swarm.app, ["join", "--http", "127.0.0.1:18899", "--engine", "vllm", "--url", url, "--model", "llama3.2-1b"])
     try:
         assert out.exit_code == 0, out.output
         assert _wait(lambda: _up("http://127.0.0.1:18899/health"), 10)
@@ -189,7 +218,7 @@ def test_end_to_end_with_the_real_binary(tmp_path, monkeypatch):
             {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=10) as r:
             answer = json.load(r)
-        assert answer["choices"][0]["message"]["content"].strip() == "served by solo serve"
+        assert answer["choices"][0]["message"]["content"].strip() == "served by a local engine"
         wallet = subprocess.run([os.environ["SOLO_SWARM_REAL_BIN"], "wallet", "--url", "http://127.0.0.1:18899"],
                                 capture_output=True, text=True)
         assert "vllm/llama3.2-1b" in wallet.stdout

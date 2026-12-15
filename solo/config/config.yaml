@@ -1,34 +1,3 @@
-# Server Configuration
-servers:
-  vllm:
-    default_model: "unsloth/Llama-3.2-1B-Instruct"
-    default_port: 5070
-    max_model_len: 4096
-    gpu_memory_utilization: 0.95
-    container_name: "solo-vllm"
-    images:
-      nvidia: "vllm/vllm-openai:latest"
-      amd: "rocm/vllm"
-      apple: "getsolo/vllm-arm"
-      cpu: "getsolo/vllm-cpu"
-  
-  ollama:
-    default_model: "llama3.2:1b"
-    default_port: 5070
-    native_port: 11434  # Ollama's default port when running natively
-    container_name: "solo-ollama"
-    images:
-      default: "ollama/ollama"
-      amd: "ollama/ollama:rocm"
-  
-  llama.cpp:
-    default_model: "bartowski/Llama-3.2-1B-Instruct-GGUF/llama-3.2-1B-Instruct-Q4_K_M.gguf"
-    default_port: 5070
-    cmake_args:
-      nvidia: "-DGGML_CUDA=on"
-      amd: "-DGGML_HIPBLAS=on"
-      apple_silicon: "-DGGML_METAL=on"
-
 # Paths
 paths:
   config_dir: "~/.solo"
@@ -38,8 +7,3 @@ paths:
 # Repositories
 repositories:
   lerobot: "https://github.com/GetSoloTech/lerobot.git"
-
-# Timeouts
-timeouts:
-  server_start: 30
-  docker_check: 30 

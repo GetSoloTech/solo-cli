@@ -26,7 +26,7 @@ def _check_model_status(model_info: dict, repo_id: str) -> None:
         status_display = status.replace("_", " ").title()
         raise SoloHubError(
             f"Model '{repo_id}' is not ready for download (status: {status_display}). "
-            f"Run 'solo status {repo_id}' to track training progress."
+            f"Run 'solo models status {repo_id}' to track training progress."
         )
 
 

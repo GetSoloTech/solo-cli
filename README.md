@@ -6,7 +6,7 @@
 
 ### The command line for Physical AI
 
-**Calibrate, teleoperate, record, train and deploy robot policies, serve models on the edge,<br>and give LLM agents deterministic robot skills, from one terminal.**
+**Calibrate, teleoperate, record, train and deploy robot policies, pull robots, models, skills and<br>hands-on workshops from Solo Hub, and give LLM agents deterministic robot skills, from one terminal.**
 
 [![PyPI Version](https://img.shields.io/pypi/v/solo-cli)](https://pypi.org/project/solo-cli/)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
@@ -18,8 +18,9 @@
 [Quickstart](#quickstart) ·
 [Robots](#robots-from-unboxing-to-autonomy) ·
 [Skills](#deterministic-skills) ·
-[Models](#models-on-your-hardware) ·
-[Solo Hub](#solo-hub) ·
+[Workshops](#workshops) ·
+[Solo Hub](#solo-hub-robots-models-skills-workshops) ·
+[Swarm](#models-and-the-swarm-solo-router) ·
 [Agents](#for-ai-agents) ·
 [Docs](https://docs.getsolo.tech)
 
@@ -36,24 +37,35 @@
       <br><b>An LLM decides what. Solo skills decide exactly how.</b>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-workshops-demo.mp4"><img src="media/demos/solo-workshops-demo.gif" alt="solo workshops run skills-and-router: each step explained and run, solo-router sends a plan to a planner, a camera-guided pick to a VLA and stop to the safety controller, then the SO-101 executes the plan" width="100%"></a>
+      <br><b>Workshops: learn Physical AI by running it</b>
+    </td>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-hub-tour.mp4"><img src="media/demos/solo-hub-tour.gif" alt="solo robots show, solo workshops list and get in the terminal next to the matching Solo Hub pages, then solo serve pointing to solo-router" width="100%"></a>
+      <br><b>Robots, models, skills and workshops from Solo Hub</b>
+    </td>
+  </tr>
 </table>
 
-<p align="center"><sub>Click a clip for the full-quality MP4. Both are rendered with <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> from real solo-cli output: the arm moves along the exact trajectory <code>solo skills plan</code> returns (digest <code>6d9f7451…</code>). Sources: <a href="media/videos/">media/videos</a>.</sub></p>
+<p align="center"><sub>Click a clip for the full-quality MP4. All four are rendered with <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> from real solo-cli output: the terminals show captured runs, and the arm moves along the exact trajectory <code>solo skills plan</code> returns (digest <code>6d9f7451…</code>). Sources: <a href="media/videos/">media/videos</a>.</sub></p>
 
 ---
 
 ## Why Solo CLI
 
 Physical AI means a lot of tools that rarely fit together: motor buses and calibration files, teleop rigs, dataset
-formats, training scripts, model servers and, now, LLM agents that want to drive the robot. Solo CLI puts the whole
-loop behind one command, `solo`, running on your own hardware.
+formats, training scripts and, now, LLM agents that want to drive the robot. Solo CLI puts the whole loop behind one
+command, `solo`, running on your own hardware, and keeps the assets in [Solo Hub](https://hub.getsolo.tech): robots,
+models, skills and workshops. Serving and routing LLMs/VLMs is [solo-router](https://github.com/ddiddi/solo-router)'s job.
 
 <table>
   <tr>
-    <td width="25%" valign="top"><h3>🦾 Robots</h3><code>solo robo</code><br><br>Motor setup, calibration, teleoperation, LeRobot dataset recording, policy training and on-arm inference for SO100/SO101, Koch and RealMan arms.</td>
-    <td width="25%" valign="top"><h3>🧠 Policies</h3><code>solo robo --train</code><br><br>Train SmolVLA, ACT or PI0 on your own demonstrations and push them to the Hugging Face Hub, then run them with <code>--inference</code>.</td>
+    <td width="25%" valign="top"><h3>🦾 Robots</h3><code>solo robo</code><br><br>Motor setup, calibration, teleoperation, LeRobot dataset recording, policy training and on-arm inference for SO100/SO101, Koch, RealMan and bimanual YAM arms.</td>
+    <td width="25%" valign="top"><h3>🧠 Policies</h3><code>solo robo --train</code><br><br>Train SmolVLA, ACT, PI0.5 or GR00T on your own demonstrations and push them to the Hugging Face Hub, then run them with <code>--inference</code>.</td>
     <td width="25%" valign="top"><h3>📐 Skills</h3><code>solo skills</code><br><br>34 deterministic skills: closed-form IK, trajectories, grasps, path planning and safety checks. Same input, same motion, with a digest per call.</td>
-    <td width="25%" valign="top"><h3>⚡ Models</h3><code>solo serve</code><br><br>Run LLMs and VLMs locally on Ollama, vLLM or llama.cpp, tuned to your CUDA, ROCm, Metal or CPU hardware, behind an OpenAI-compatible API.</td>
+    <td width="25%" valign="top"><h3>🎓 Workshops</h3><code>solo workshops</code><br><br>Hands-on modules from the Solo Seven workshops and build-a-thons: a lesson plus scripts that run each step, from unboxing an arm to fine-tuning a VLA.</td>
   </tr>
 </table>
 
@@ -65,8 +77,9 @@ flowchart LR
     hub -->|"robo --inference"| arms
     solo -->|skills| skills["Deterministic skills<br/>IK · trajectories · grasps · safety"]
     skills -.->|joint trajectories for your controller| arms
-    solo -->|serve| models["Local models<br/>Ollama · vLLM · llama.cpp"]
-    solo -->|"login / download"| solohub[("Solo Hub")]
+    solo -->|"robots · models · skills · workshops"| solohub[("Solo Hub")]
+    solohub -->|"solo models download"| arms
+    skills -.->|"skills backend"| router["solo-router<br/>LLM/VLM routing · serving"]
 ```
 
 ## Quickstart
@@ -77,8 +90,8 @@ git clone https://github.com/GetSoloTech/solo-cli.git && cd solo-cli
 uv venv --python 3.12 && source .venv/bin/activate
 uv pip install -e .
 
-solo setup                    # detect hardware, pick a model server, save ~/.solo/config.json
-solo robo --calibrate all     # plug in your arms and go
+solo setup                    # HuggingFace + Solo Hub login, hardware check, pick your robot
+solo workshops run so101-first-arm   # a guided module: USB setup, motor IDs, calibration, teleop
 ```
 
 No robot on your desk yet? Skills run anywhere, with nothing but Python:
@@ -93,8 +106,8 @@ go_home()" --objects '{"red_cube": [0.2, 0.05, 0.0125], "bowl": [0.18, -0.08, 0.
 ```
 
 > [!NOTE]
-> `pip install solo-cli` gets the latest PyPI release (0.6.1). `solo skills` is newer than that release, so install
-> from source as above to get it.
+> `pip install solo-cli` gets the latest PyPI release (0.6.1). `solo skills`, `solo workshops` and the Solo Hub
+> commands are newer than that release, so install from source as above to get them.
 
 ## Robots: from unboxing to autonomy
 
@@ -102,11 +115,11 @@ Six commands take an arm from the box to running a learned policy. Each step rem
 
 | | Command | What happens |
 |---|---|---|
-| 1 | `solo setup` | Detects CPU, memory and GPU (CUDA, ROCm, Metal or CPU-only), picks a model server and saves `~/.solo/config.json`. |
+| 1 | `solo setup` | Saves your HuggingFace login, checks CPU, memory and GPU (for training), records your robot and logs in to Solo Hub. |
 | 2 | `solo robo --calibrate all` | Calibrates every joint of your leader and follower arms. Run `solo robo --motors all` first on a new arm to set motor IDs. |
 | 3 | `solo robo --teleop` | Move the leader by hand; the follower mirrors it in real time, with your cameras on screen. |
 | 4 | `solo robo --record` | Records teleoperated episodes as a LeRobot dataset, kept locally or pushed to the Hugging Face Hub. |
-| 5 | `solo robo --train` | Trains a SmolVLA, ACT or PI0 policy on that dataset and pushes it to the Hub. |
+| 5 | `solo robo --train` | Trains a SmolVLA, ACT, PI0, PI0.5 or GR00T N1.5 policy on that dataset and pushes it to the Hub. |
 | 6 | `solo robo --inference` | Runs your trained policy, or any policy on the Hub, on the follower arm. |
 
 **Supported hardware**
@@ -117,13 +130,14 @@ Six commands take an arm from the box to running a learned policy. Each step rem
 | Koch | Dynamixel | USB serial |
 | RealMan | Industrial arm, SO101 leader | Network |
 | Bimanual variants | Two leaders driving two followers | USB serial |
+| I2RT YAM (bimanual) | Two followers, two leader arms with teaching handles | CAN bus; `pip install "solo-cli[yam]"` |
 
 Cameras: OpenCV and Intel RealSense, mapped to viewing angles and shown during teleop, recording and inference.
 
 ```bash
 solo robo --scan                 # find connected motors on every serial port
 solo robo --diagnose             # detailed connection diagnostics
-solo setup-usb                   # Linux: udev rules + dialout group; macOS: driver check
+solo robo --setup-usb            # Linux: udev rules + dialout group; macOS: driver check
 solo robo --teleop -y            # reuse saved settings, skip the prompts
 
 # Replay a recorded episode
@@ -166,66 +180,29 @@ while natural language still goes to your VLA.
 
 More: [Solo Skills docs](solo/skills/README.md).
 
-## Models on your hardware
+## Workshops
 
-`solo setup` reads your hardware and picks the right server and backend. `solo serve` then runs the model locally
-behind an OpenAI-compatible API (Docker required).
+The Solo Seven workshops, build-a-thons and Robotics Gym sessions, as modules you can run at home. Each one is a
+written lesson (why each step exists, what can go wrong) plus numbered scripts that call `solo`. `solo workshops run`
+explains a step, shows its commands and runs them when you say so.
 
-```bash
-solo serve --server ollama --model llama3.2:1b     # or --server vllm / llama.cpp, any HF repo or local .gguf
-solo status                                        # running models, system status and config
-solo test                                          # end-to-end inference check
-solo list                                          # models in your Hugging Face cache and Ollama
-solo stop                                          # stop everything (or --name ollama)
-```
-
-<details>
-<summary><b>API examples</b></summary>
-
-vLLM and llama.cpp (OpenAI-compatible):
+| Module | Level | Robot | You'll do |
+|---|---|---|---|
+| `so101-first-arm` | beginner, ~90 min | SO-101 | USB permissions, port scan, motor IDs, calibration, teleop |
+| `skills-and-router` | intermediate, ~60 min | none needed | Call deterministic skills, turn an LLM plan into joint waypoints, route with solo-router |
+| `so101-imitation-learning` | intermediate, ~3 h | SO-101 | Record demonstrations, replay one, train SmolVLA or ACT, run it on the arm |
+| `yam-bimanual-vla` | advanced, ~4 h | I2RT YAM | Bring up CAN, teleop two arms, record 14-D data, fine-tune PI0.5 or GR00T |
 
 ```bash
-curl http://localhost:5070/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.2",
-    "messages": [{"role": "user", "content": "Analyze sensor data"}],
-    "tools": [{"type": "mcp", "name": "VitalSignsMCP"}]
-  }'
+solo workshops list --robot so101        # modules for your robot
+solo workshops show so101-first-arm      # read the lesson
+solo workshops run skills-and-router     # step by step; --step N, --from N, --dry-run, -y
+solo workshops get so101-first-arm       # copy the lesson and scripts into ./so101-first-arm to edit
 ```
 
-Ollama:
-
-```bash
-curl http://localhost:5070/api/chat -d '{
-  "model": "llama3.2",
-  "messages": [{"role": "user", "content": "why is the sky blue?"}]
-}'
-```
-
-References: [OpenAI API](https://platform.openai.com/docs/api-reference/introduction) · [Ollama API](https://docs.ollama.com/api)
-
-</details>
-
-## Share it: the swarm
-
-`solo swarm join` shares the model `solo serve` is running with the [solo-swarm](https://github.com/ddiddi/solo-router/tree/main/swarm)
-network and gives you an OpenRouter-compatible API backed by everyone else's machines. Serving earns credit, and
-credit pays for the inference you use.
-
-```bash
-solo serve --server vllm --model unsloth/Llama-3.2-1B-Instruct
-solo swarm install                      # the solo-swarm binary (prebuilt, checksum-verified)
-solo swarm join --bootstrap <peer>:7470 # share the served model, start a node
-solo swarm connect claude-code          # or codex, opencode, kilo, hermes, goose
-solo swarm wallet                       # credit, level, and what each model pays
-solo swarm privacy test "mail jane@example.com"   # what a peer would see: mail [EMAIL_1]
-solo swarm leave
-```
-
-Peer links are encrypted, and emails, keys and your own terms are replaced with placeholders before a request
-reaches a peer. `solo swarm join --no-share` uses the swarm without serving (grace credit only), and
-`--dry-run` prints what would run.
+Modules live in [`solo/workshops/`](solo/workshops/) and ship with the CLI, so their scripts always match your installed
+commands. A test runs every script through the real command tree, so a renamed flag can't break a workshop silently.
+New module? Add a folder with `workshop.json`, `README.md` and `scripts/`, then run `solo workshops index`.
 
 ## Solo App in your browser
 
@@ -233,27 +210,72 @@ reaches a peer. `solo swarm join --no-share` uses the swarm without serving (gra
 desktop app to install: the CLI starts a bridge on `127.0.0.1` and opens the browser already paired.
 
 ```bash
-solo serve --server ollama --model llama3.2   # optional: lets Solo App chat with this model
-solo ui                                        # opens app.getsolo.tech, paired with this machine
-solo ui --no-browser --port 41414              # print the link instead (headless or remote shells)
+solo swarm join --engine vllm    # optional: a local engine Solo App can chat with (node API on :8899)
+solo ui                          # opens app.getsolo.tech, paired with this machine
+solo ui --no-browser             # print the link instead (headless or remote shells)
+solo ui --engine ollama --url http://127.0.0.1:11434/v1   # chat with a specific engine
 ```
 
-Solo App then shows this machine's hardware, the model `solo serve` runs, and the swarm node, and can send chat
-requests to that model. The bridge answers only Solo App's origin and requests carrying the one-time token from
-the link (kept in the URL fragment, so it never reaches a server), and it never shares your Solo Hub token.
-Press Ctrl+C to disconnect. For local development, `SOLO_APP_URL=http://localhost:3000 solo ui`.
+Solo App then shows this machine's hardware, its local engine and the swarm node, and can send chat requests to
+that engine. The bridge answers only Solo App's origin and requests carrying the one-time token from the link
+(kept in the URL fragment, so it never reaches a server), and it never shares your Solo Hub token. Chrome asks
+once to let the site reach devices on your local network: choose Allow. Press Ctrl+C to disconnect. For local
+development, `SOLO_APP_URL=http://localhost:3000 solo ui`.
 
-## Solo Hub
+## Solo Hub: robots, models, skills, workshops
 
-Log in, pull tuned models for your organization and check training runs, from the terminal.
+[hub.getsolo.tech](https://hub.getsolo.tech) is where Solo's assets live. The CLI reads it, and falls back to the
+copy it ships with when you're offline.
 
 ```bash
-solo login                                      # device-code login (--force to re-authenticate)
-solo whoami                                     # profile, organization and subscription
-solo download org/model_name                    # or solo:org/model_name; --local-dir ./my-models
-solo status org/model_name                      # training status of a model on Solo Hub
-solo logout
+solo login                               # device-code login (--force to re-authenticate); solo whoami, solo logout
+
+solo robots list                         # robots, the solo robo types that drive them, policies they train
+solo robots show so101                   # one robot: policies, skill packs, workshops, where to start
+
+solo models list -q act                  # Hub models (--visibility private for your organization's)
+solo models show org/model_name          # type, framework, size, license, status
+solo models download org/model_name      # or solo:org/model_name; --local-dir ./my-models
+solo models status org/model_name        # training status of a model on Solo Hub
+solo models finetune gen|run|status      # synthetic data and LoRA finetuning
+
+solo skills list                         # deterministic skills (above)
+solo workshops list                      # hands-on modules (above)
 ```
+
+## Models and the swarm: solo-router
+
+Running LLMs and VLMs (vLLM, Ollama, llama.cpp, SGLang), routing between them and the cloud, and sharing GPUs is
+[solo-router](https://github.com/ddiddi/solo-router) and its `solo-swarm` node, which also bill cloud planning to
+Solo Hub credits. `solo swarm` drives that node from here: it shares your local model with the
+[solo-swarm](https://github.com/ddiddi/solo-router/tree/main/swarm) network and gives you an OpenRouter-compatible API
+backed by everyone else's machines. Serving earns credit, and credit pays for the inference you use.
+
+```bash
+solo swarm install                                   # the solo-swarm binary (prebuilt, checksum-verified)
+solo-swarm local launch vllm --model Qwen/Qwen3-8B   # start an engine (or use one that's already running)
+solo swarm join --bootstrap <peer>:7470              # share it (finds running engines; or --engine vllm --url ...)
+solo swarm connect claude-code                       # or codex, opencode, kilo, hermes, goose
+solo swarm wallet                                    # credit, level, and what each model pays
+solo swarm privacy test "mail jane@example.com"      # what a peer would see: mail [EMAIL_1]
+solo swarm leave
+```
+
+Peer links are encrypted, and emails, keys and your own terms are replaced with placeholders before a request
+reaches a peer. `solo swarm join --no-share` uses the swarm without serving (grace credit only), and `--dry-run`
+prints what would run.
+
+solo-cli no longer starts model servers itself. The old commands still exist for one release: they print the
+replacement and exit with status 2.
+
+| Before | Now |
+|---|---|
+| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo swarm join --engine vllm` |
+| `solo status` | `solo swarm status` · `solo models status <org/model>` for training |
+| `solo list` | `solo-router models` · `solo models list` for Solo Hub |
+| `solo test` | `solo swarm chat "say hello"` · `solo-router run "say hello"` |
+| `solo stop` / `solo benchmark` | `solo swarm leave` · `solo-swarm bench` |
+| `solo download` / `solo setup-usb` | `solo models download` / `solo robo --setup-usb` (old names still work) |
 
 ## For AI agents
 
@@ -270,19 +292,15 @@ Let an agent drive the robot loop, in plain conversation or through tools:
 
 | Command | What it does |
 |---|---|
-| `solo setup` | Detect hardware, choose a model server, save `~/.solo/config.json` |
-| `solo robo` | Motor setup, calibration, teleop, recording, training, replay and inference (`--motors`, `--calibrate`, `--teleop`, `--record`, `--train`, `--inference`, `--replay`, `--scan`, `--diagnose`) |
-| `solo setup-usb` | USB permissions for LeRobot-compatible arms |
+| `solo setup` | HuggingFace and Solo Hub login, hardware check, your robot; saves `~/.solo/config.json` |
+| `solo robo` | USB setup, motor setup, calibration, teleop, recording, training, replay and inference (`--setup-usb`, `--motors`, `--calibrate`, `--teleop`, `--record`, `--train`, `--inference`, `--replay`, `--scan`, `--diagnose`) |
+| `solo robots` | Robots on Solo Hub: `list`, `show` |
+| `solo models` | Models on Solo Hub: `list`, `show`, `download`, `status`, `finetune` |
 | `solo skills` | Deterministic skills: `list`, `show`, `call`, `plan`, `tools`, `serve`, `verify`, `router-config` |
-| `solo serve` | Start a local model server (Ollama, vLLM, llama.cpp) |
+| `solo workshops` | Hands-on modules: `list`, `show`, `get`, `run` |
 | `solo ui` | Open Solo App (app.getsolo.tech) in the browser, connected to this machine |
-| `solo swarm` | Share the served model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
-| `solo status` | System and server status, or a model's training status on Solo Hub |
-| `solo list` | Downloaded models in the Hugging Face cache and Ollama |
-| `solo test` | Inference test against the running server |
-| `solo stop` | Stop Solo services |
+| `solo swarm` | Share a local model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
 | `solo login` / `logout` / `whoami` | Solo Hub authentication and account info |
-| `solo download` | Download a model from Solo Hub |
 
 ## Solo Tech in the wild
 
@@ -338,47 +356,28 @@ cd solo-cli
 uv pip install -e .
 ```
 
-`solo serve` also needs [Docker](https://docs.docker.com/get-docker/).
-
 <details>
 <summary><b>Configuration</b>: <code>~/.solo/config.json</code></summary>
 
-`solo setup` writes this file; defaults live in `solo/config/config.yaml`.
+`solo setup` writes this file; `solo robo` adds ports, arm IDs and calibration under `lerobot`.
 
 ```json
 {
+    "hugging_face": {"username": "you", "token": "hf_..."},
     "hardware": {
-        "use_gpu": false,
-        "cpu_model": "Apple M3",
-        "cpu_cores": 8,
-        "memory_gb": 16.0,
-        "gpu_vendor": "None",
-        "gpu_model": "None",
-        "gpu_memory": 0,
-        "compute_backend": "CPU",
-        "os": "Darwin"
+        "use_gpu": true,
+        "gpu_vendor": "NVIDIA",
+        "gpu_model": "NVIDIA GeForce RTX 4090",
+        "compute_backend": "CUDA",
+        "os": "Linux"
     },
-    "user": {
-        "domain": "Software",
-        "role": "Full-Stack Developer"
-    },
-    "server": {
-        "type": "ollama",
-        "ollama": {
-            "default_port": 5070
-        }
-    },
-    "active_model": {
-        "server": "ollama",
-        "name": "llama3.2:1b",
-        "full_model_name": "llama3.2:1b",
-        "port": 5070,
-        "last_used": "2025-10-09 11:30:06"
+    "lerobot": {
+        "robot_type": "so101",
+        "leader_port": "/dev/ttyACM0",
+        "follower_port": "/dev/ttyACM1"
     }
 }
 ```
-
-## Contributing
 
 </details>
 
@@ -390,7 +389,8 @@ uv pip install -e .
 4. Push the branch (`git push origin feature/name`)
 5. Open a pull request
 
-Questions and demos are welcome on [Discord](https://discord.gg/8kR5VvATUq).
+`python -m pytest tests/cli tests/skills` runs without a robot or GPU. Questions and demos are welcome on
+[Discord](https://discord.gg/8kR5VvATUq).
 
 ## License
 

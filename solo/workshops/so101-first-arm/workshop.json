@@ -1,0 +1,57 @@
+{
+  "id": "so101-first-arm",
+  "title": "Your first robot arm: SO-101 from box to teleop",
+  "summary": "Wire up an SO-101 leader/follower pair, set motor IDs, calibrate both arms and drive the follower by hand.",
+  "level": "beginner",
+  "duration_min": 90,
+  "robots": [
+    "so101"
+  ],
+  "models": [],
+  "skills": [
+    "robot-safety"
+  ],
+  "prerequisites": [
+    "An assembled SO-101 leader and follower arm, each on its own USB serial adapter",
+    "Two 5 V / 12 V power supplies as specified for your kit",
+    "Linux or macOS with Python 3.10+"
+  ],
+  "steps": [
+    {
+      "title": "Check your setup",
+      "instructions": "Confirms solo-cli can reach Solo Hub and shows what the Hub knows about the SO-101.",
+      "script": "scripts/01_check_setup.sh",
+      "needs_robot": false
+    },
+    {
+      "title": "Serial-port permissions",
+      "instructions": "Installs udev rules and adds you to the dialout group on Linux; on macOS it lists the connected adapters. Log out and back in if it adds you to a group.",
+      "script": "scripts/02_setup_usb.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Find the arms",
+      "instructions": "Plug in one arm at a time. The scan reports which serial port each arm is on and which motors answer.",
+      "script": "scripts/03_scan_ports.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Set motor IDs",
+      "instructions": "Each motor gets its ID (1-6) and baud rate. Connect motors one at a time when prompted; this is done once per arm.",
+      "script": "scripts/04_motor_ids.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Calibrate both arms",
+      "instructions": "Move each joint through its range when asked. Calibration maps encoder ticks to the same joint angles on both arms.",
+      "script": "scripts/05_calibrate.sh",
+      "needs_robot": true
+    },
+    {
+      "title": "Teleoperate",
+      "instructions": "Move the leader; the follower copies it. Press Ctrl+C to stop. Keep the follower's workspace clear.",
+      "script": "scripts/06_teleop.sh",
+      "needs_robot": true
+    }
+  ]
+}
