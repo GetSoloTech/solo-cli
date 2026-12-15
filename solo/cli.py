@@ -92,6 +92,17 @@ def status(
         _status()
 
 
+@app.command()
+def ui(
+    port: int = typer.Option(41414, "--port", "-p", help="Local port for the bridge (a free one is used if taken)"),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Print the link instead of opening the browser"),
+):
+    """Open Solo App (app.getsolo.tech) in your browser, connected to this machine."""
+    from solo.commands.ui import ui as _ui
+
+    _ui(port=port, open_browser=not no_browser)
+
+
 @app.command(name="list")
 def list_models():
     """

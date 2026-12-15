@@ -227,6 +227,22 @@ Peer links are encrypted, and emails, keys and your own terms are replaced with 
 reaches a peer. `solo swarm join --no-share` uses the swarm without serving (grace credit only), and
 `--dry-run` prints what would run.
 
+## Solo App in your browser
+
+`solo ui` opens [Solo App](https://app.getsolo.tech), the WebGPU web app, connected to this machine. There's no
+desktop app to install: the CLI starts a bridge on `127.0.0.1` and opens the browser already paired.
+
+```bash
+solo serve --server ollama --model llama3.2   # optional: lets Solo App chat with this model
+solo ui                                        # opens app.getsolo.tech, paired with this machine
+solo ui --no-browser --port 41414              # print the link instead (headless or remote shells)
+```
+
+Solo App then shows this machine's hardware, the model `solo serve` runs, and the swarm node, and can send chat
+requests to that model. The bridge answers only Solo App's origin and requests carrying the one-time token from
+the link (kept in the URL fragment, so it never reaches a server), and it never shares your Solo Hub token.
+Press Ctrl+C to disconnect. For local development, `SOLO_APP_URL=http://localhost:3000 solo ui`.
+
 ## Solo Hub
 
 Log in, pull tuned models for your organization and check training runs, from the terminal.
@@ -259,6 +275,7 @@ Let an agent drive the robot loop, in plain conversation or through tools:
 | `solo setup-usb` | USB permissions for LeRobot-compatible arms |
 | `solo skills` | Deterministic skills: `list`, `show`, `call`, `plan`, `tools`, `serve`, `verify`, `router-config` |
 | `solo serve` | Start a local model server (Ollama, vLLM, llama.cpp) |
+| `solo ui` | Open Solo App (app.getsolo.tech) in the browser, connected to this machine |
 | `solo swarm` | Share the served model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
 | `solo status` | System and server status, or a model's training status on Solo Hub |
 | `solo list` | Downloaded models in the Hugging Face cache and Ollama |

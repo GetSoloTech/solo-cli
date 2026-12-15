@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `solo ui`: opens Solo App (app.getsolo.tech, the WebGPU web app) in the browser, paired with this machine through
+  a bridge on `127.0.0.1` (`--port`, `--no-browser`). The bridge serves `/v1/hello`, `/v1/status`, `/v1/models`
+  and proxies `/v1/chat/completions` to the model `solo serve` runs. It answers only Solo App's origin (plus
+  `localhost:3000` and `SOLO_UI_ALLOWED_ORIGINS`) and requests with the one-time token from the link.
+  `SOLO_APP_URL` points it at another deployment.
 - `solo swarm`: share the model `solo serve` runs with the solo-swarm network and use other members' machines.
   `join` registers the active Ollama, vLLM or llama.cpp server as a seeder and starts a node (`--no-share`,
   `--bootstrap`, `--foreground`, `--dry-run`); `leave` stops it; `install` fetches the solo-swarm binary;
