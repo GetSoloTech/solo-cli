@@ -105,6 +105,8 @@ def training_mode(config: dict, auto_use: bool = False):
         typer.echo("3. PI0 (Policy Iteration Zero)")
         typer.echo("4. TDMPC (Temporal Difference MPC)")
         typer.echo("5. Diffusion Policy (good for most tasks)")
+        typer.echo("6. PI0.5 (Physical Intelligence VLA, finetunes lerobot/pi05_base; needs a large GPU)")
+        typer.echo("7. GR00T N1.5 (NVIDIA humanoid/manipulation foundation model; needs a large GPU)")
         
         policy_choice = Prompt.ask("Enter policy type", default="1")
         policy_name_map = {
@@ -112,7 +114,9 @@ def training_mode(config: dict, auto_use: bool = False):
             "2": "act", 
             "3": "pi0",
             "4": "tdmpc",
-            "5": "diffusion"
+            "5": "diffusion",
+            "6": "pi05",
+            "7": "groot",
         }
         policy_name = policy_name_map[policy_choice]
         
@@ -195,6 +199,13 @@ def training_mode(config: dict, auto_use: bool = False):
     elif policy_name == "smolvla":
         pretrained_policy_path = "lerobot/smolvla_base"
         typer.echo(" ℹ️ Using default pretrained SmolVLA checkpoint: lerobot/smolvla_base")
+    elif policy_name == "pi05":
+        pretrained_policy_path = "lerobot/pi05_base"
+        typer.echo(" ℹ️ Using default pretrained PI0.5 checkpoint: lerobot/pi05_base")
+    elif policy_name == "groot":
+        # GR00T loads its backbone from base_model_path (nvidia/GR00T-N1.5-3B) inside GrootConfig
+        pretrained_policy_path = None
+        typer.echo(" ℹ️ GR00T starts from its base model: nvidia/GR00T-N1.5-3B")
     else:
         pretrained_policy_path = None
     training_args['pretrained_path'] = pretrained_policy_path
@@ -339,8 +350,24 @@ def training_mode(config: dict, auto_use: bool = False):
                 policy_config = SmolVLAConfig()
             elif policy_name == "pi0":
                 policy_config = PI0Config()
+            elif policy_name == "pi05":
+                from lerobot.policies.pi05.configuration_pi05 import PI05Config
+                policy_config = PI05Config()
+            elif policy_name == "groot":
+                from lerobot.policies.groot.configuration_groot import GrootConfig
+                policy_config = GrootConfig()
             else:
                 raise ValueError(f"Unknown policy type: {policy_name}")
+
+        if policy_config.type == "pi05":
+            # Settings LeRobot recommends for finetuning pi05 on a single GPU
+            policy_config.dtype = "bfloat16"
+            policy_config.gradient_checkpointing = True
+            typer.echo("   • PI0.5: bfloat16 + gradient checkpointing enabled")
+            typer.echo("   • PI0.5 normalizes with quantile stats. For an older dataset without them, run LeRobot's")
+            typer.echo("     datasets/v30/augment_dataset_quantile_stats.py --repo-id=<dataset> first.")
+        elif policy_config.type == "groot":
+            typer.echo("   • GR00T needs LeRobot's groot extra (flash-attn); see LeRobot's GR00T docs.")
         
         # Set repo_id for hub pushing if configured
         if policy_repo_id:

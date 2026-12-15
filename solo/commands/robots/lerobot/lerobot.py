@@ -148,7 +148,16 @@ def motor_setup_mode(config: dict, arm_type: str = None):
         setup_leader = True
         setup_follower = True
     
-    if is_realman:
+    from solo.commands.robots.lerobot.config import is_yam_robot
+    if is_yam_robot(robot_type):
+        # I2RT YAM: CAN interfaces instead of USB ports, no motor IDs to set
+        from solo.commands.robots.lerobot.yam_setup import setup_yam
+        yam_cfg = setup_yam(config, reuse=reuse_all)
+        motor_config['yam_config'] = yam_cfg
+        motor_config['leader_motors_setup'] = True
+        motor_config['follower_motors_setup'] = True
+
+    elif is_realman:
         # RealMan robot setup workflow
         # Leader is SO101 (USB), Follower is RealMan (network)
         from solo.commands.robots.lerobot.realman_config import (
@@ -293,7 +302,9 @@ def motor_setup_mode(config: dict, arm_type: str = None):
     leader_setup = motor_config.get('leader_motors_setup', False)
     follower_setup = motor_config.get('follower_motors_setup', False)
     
-    if (setup_leader and leader_setup) or (setup_follower and follower_setup):
+    if is_yam_robot(robot_type):
+        typer.echo("\n🔧 YAM arms need no calibration. Run 'solo robo --teleop' next.")
+    elif (setup_leader and leader_setup) or (setup_follower and follower_setup):
         typer.echo("\n🔧 You can now run 'solo robo --calibrate all' to calibrate the arms.")
     else:
         typer.echo("\nRun 'solo robo --motors all' to retry.")

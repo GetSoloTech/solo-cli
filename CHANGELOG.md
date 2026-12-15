@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **I2RT YAM bimanual robot** (`bi_yam`): two YAM follower arms and two teaching-handle leaders over CAN bus,
+  supported in `solo robo --motors / --calibrate / --teleop / --record / --replay / --inference`. Drivers live in
+  `solo/robots/yam` as LeRobot `Robot` / `Teleoperator` plugins; install the I2RT SDK with `pip install "solo-cli[yam]"`.
+  14-D actions (joints in rad, grippers 0-1), per-step joint clipping, CAN link checks with bring-up hints, and a
+  return-to-start glide before motors are released.
+- **PI0.5 and GR00T N1.5 policies** in `solo robo --train` (options 6 and 7): PI0.5 finetunes from `lerobot/pi05_base`
+  with bfloat16 and gradient checkpointing; GR00T starts from `nvidia/GR00T-N1.5-3B`. Both run with `--inference`.
 - `solo skills`: 34 deterministic physical AI skills in `solo.skills` (standard library only): SO-101 pick and
   place (`move_above`, `grasp`, `lift`, `release`, `go_home`, `so101_execute_plan`), closed-form kinematics,
   trajectories, grasp and place poses, A* grid planning, PID / differential drive / pure pursuit, camera

@@ -108,6 +108,8 @@ def infer_robot_type_from_id(arm_id: str) -> Optional[str]:
         return 'bi_so100'
     elif 'bi_so101' in arm_id_lower or 'biso101' in arm_id_lower:
         return 'bi_so101'
+    elif 'yam' in arm_id_lower:
+        return 'bi_yam'
     return None
 
 
@@ -343,6 +345,10 @@ def get_robot_config_classes(robot_type: str) -> Tuple[Optional[type], Optional[
         from lerobot.teleoperators.so_leader import SO101LeaderConfig
         from lerobot.robots.realman_follower import RealManFollowerConfig
         return SO101LeaderConfig, RealManFollowerConfig
+    elif robot_type == "bi_yam":
+        # I2RT YAM: two follower arms and two teaching-handle leaders, all on CAN
+        from solo.robots.yam import BiYamFollowerConfig, BiYamLeaderConfig
+        return BiYamLeaderConfig, BiYamFollowerConfig
     else:
         return None, None
 
@@ -350,6 +356,53 @@ def get_robot_config_classes(robot_type: str) -> Tuple[Optional[type], Optional[
 def is_bimanual_robot(robot_type: str) -> bool:
     """Check if robot type is bimanual"""
     return robot_type in ["bi_so100", "bi_so101"]
+
+
+def is_yam_robot(robot_type: str) -> bool:
+    """
+    Check if robot type is the I2RT YAM bimanual setup (CAN bus, not USB serial).
+
+    YAM arms connect through CAN interfaces (can0, can1, ...) and use YAM leader arms
+    with teaching handles for teleoperation. They have absolute encoders, so there is
+    no LeRobot calibration or motor ID setup.
+    """
+    return robot_type == "bi_yam"
+
+
+def create_yam_configs(
+    yam_config: Dict,
+    camera_config: Dict = None,
+    leader_id: Optional[str] = None,
+    follower_id: Optional[str] = None,
+):
+    """
+    Build (leader_config, follower_config) for the I2RT YAM bimanual setup.
+
+    yam_config holds the CAN channels and hardware variants saved by `solo robo --motors`:
+    left_channel, right_channel, left_leader_channel, right_leader_channel,
+    arm_type, gripper_type, leader_gripper_type.
+    """
+    from solo.robots.yam import BiYamFollowerConfig, BiYamLeaderConfig, YamArmConfig, YamLeaderArmConfig
+
+    yam_config = yam_config or {}
+    arm_type = yam_config.get('arm_type', 'yam')
+    gripper_type = yam_config.get('gripper_type', 'linear_4310')
+    leader_gripper_type = yam_config.get('leader_gripper_type', 'yam_teaching_handle_v1')
+    cameras_dict = build_camera_configuration(camera_config or {})
+
+    follower_config = BiYamFollowerConfig(
+        id=follower_id or "bi_yam_follower",
+        left_arm=YamArmConfig(yam_config.get('left_channel', 'can0'), arm_type, gripper_type),
+        right_arm=YamArmConfig(yam_config.get('right_channel', 'can1'), arm_type, gripper_type),
+        cameras=cameras_dict,
+        max_relative_target=yam_config.get('max_relative_target', 0.2),
+    )
+    leader_config = BiYamLeaderConfig(
+        id=leader_id or "bi_yam_leader",
+        left_arm=YamLeaderArmConfig(yam_config.get('left_leader_channel', 'can2'), arm_type, leader_gripper_type),
+        right_arm=YamLeaderArmConfig(yam_config.get('right_leader_channel', 'can3'), arm_type, leader_gripper_type),
+    )
+    return leader_config, follower_config
 
 
 def is_realman_robot(robot_type: str) -> bool:

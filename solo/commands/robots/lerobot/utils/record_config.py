@@ -11,6 +11,8 @@ from solo.commands.robots.lerobot.config import (
     create_robot_configs,
     is_bimanual_robot,
     is_realman_robot,
+    is_yam_robot,
+    create_yam_configs,
     create_bimanual_leader_config,
     create_bimanual_follower_config,
 )
@@ -28,7 +30,7 @@ def unified_record_config(
     """
     Create a unified record configuration for both inference and recording modes.
     Uses the same underlying lerobot record infrastructure.
-    Supports single-arm, bimanual, and RealMan robots.
+    Supports single-arm, bimanual, RealMan and I2RT YAM robots.
     
     For RealMan robots:
     - leader_port: USB port for SO101 leader arm
@@ -39,8 +41,21 @@ def unified_record_config(
     from lerobot.scripts.lerobot_record import RecordConfig, DatasetRecordConfig
     from lerobot.configs.policies import PreTrainedConfig
     
+    # I2RT YAM: bimanual over CAN, with teaching-handle leaders
+    if is_yam_robot(robot_type):
+        yam_config = mode_specific_kwargs.get('yam_config')
+        if not yam_config:
+            from solo.commands.robots.lerobot.yam_setup import DEFAULT_YAM_CONFIG
+            yam_config = dict(DEFAULT_YAM_CONFIG)
+        leader_config, follower_config = create_yam_configs(
+            yam_config,
+            camera_config,
+            leader_id=mode_specific_kwargs.get('leader_id'),
+            follower_id=mode_specific_kwargs.get('follower_id'),
+        )
+
     # Check if RealMan robot (network-based follower)
-    if is_realman_robot(robot_type):
+    elif is_realman_robot(robot_type):
         # RealMan: SO101 leader (USB) + RealMan follower (network)
         from lerobot.teleoperators.so101_leader import SO101LeaderConfig
         from solo.commands.robots.lerobot.realman_config import create_realman_follower_config

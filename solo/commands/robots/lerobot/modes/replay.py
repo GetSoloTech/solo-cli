@@ -13,6 +13,8 @@ from solo.commands.robots.lerobot.config import (
     save_lerobot_config,
     is_bimanual_robot,
     is_realman_robot,
+    is_yam_robot,
+    create_yam_configs,
     create_follower_config,
     create_bimanual_follower_config,
 )
@@ -61,7 +63,12 @@ def replay_mode(config: dict, auto_use: bool = False, replay_options: dict = Non
                 robot_type = auto_detect_robot(default="so101")
             
             # Handle port detection based on robot type
-            if is_realman_robot(robot_type):
+            if is_yam_robot(robot_type):
+                from solo.commands.robots.lerobot.yam_setup import get_yam_configs
+                config['yam_config'] = get_yam_configs(config, leaders=False)
+                follower_port = None  # CAN-based
+
+            elif is_realman_robot(robot_type):
                 from solo.commands.robots.lerobot.utils.helper import get_realman_configs
                 realman_config = get_realman_configs(config)
                 config['realman_config'] = realman_config
@@ -124,7 +131,15 @@ def replay_mode(config: dict, auto_use: bool = False, replay_options: dict = Non
             raise ValueError(f"Unsupported robot type: {robot_type}")
         
         # Create follower config based on robot type
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import load_yam_config
+            _, follower_config = create_yam_configs(
+                config.get('yam_config') or load_yam_config(config),
+                camera_config=None,
+                follower_id=follower_id,
+            )
+
+        elif is_realman_robot(robot_type):
             # RealMan: Create network-based follower config
             from solo.commands.robots.lerobot.realman_config import create_realman_follower_config
             realman_cfg = config.get('realman_config')
