@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GPU detection no longer crashes when GPUtil is missing or broken (it imports `distutils`, removed in Python 3.12).
 
 ### Added
+- `solo swarm` (#92): share a local model with the solo-swarm network and use other members' machines. `join`
+  registers an engine (`--engine/--url/--model`, a server an older `solo serve` recorded, or whatever
+  `solo-swarm local detect` finds) and starts a node (`--no-share`, `--bootstrap`, `--foreground`, `--dry-run`);
+  `leave` stops it; `install` fetches the binary; `wallet`, `network`, `leaderboard`, `privacy`, `connect` and
+  `chat` pass through to it. The moved `serve`/`status`/`stop`/`test` stubs point at these commands.
 - `solo robots list|show`: the robots solo-cli drives, the `solo robo` types and policies for each, their skill packs
   and workshops. `solo models list|show|download|status|finetune`: Solo Hub models from the terminal.
 - `solo workshops list|show|get|run`: hands-on modules (written lesson + numbered scripts that call `solo`):

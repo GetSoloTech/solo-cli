@@ -28,7 +28,7 @@
       .bar i { width: 15px; height: 15px; border-radius: 50%; display: inline-block; }
       .bar span { margin-left: 12px; color: var(--muted); font-size: 19px; }
       #term-body { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; padding: 18px 26px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-      .tl { font-size: 19.5px; line-height: 1.42; white-space: pre; color: #c9cde6; }
+      .tl { font-size: 18px; line-height: 1.45; white-space: pre; color: #c9cde6; }
       .tl.cmd { color: var(--ink); font-size: 23px; margin: 8px 0 4px; }
       .tl.cmd .p { color: var(--teal); }
       .tl.hi { color: var(--lilac); font-weight: 700; }
@@ -77,7 +77,7 @@
             <img class="shot" id="shot-1" src="assets/hub-workshops.jpg" alt="" />
             <img class="shot" id="shot-2" src="assets/hub-workshop-detail.jpg" alt="" />
           </div>
-          <div id="moved"><b>Model serving moved to solo-router.</b><span class="mono">solo-swarm local launch ollama --model llama3.2</span></div>
+          <div id="moved"><b>Model serving moved to solo-router.</b><span class="mono">solo swarm join --engine ollama</span></div>
         </div>
       </div>
 
@@ -92,9 +92,9 @@
     </div>
     <script>
       const T = window.TERMINAL;
-      const VISIBLE = 31;
+      const VISIBLE = 33;
       const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-      const fit = (l) => (l.length > 74 ? l.slice(0, 73) + "…" : l);
+      const fit = (l) => (l.length > 78 ? l.slice(0, 77) + "…" : l);  // the captures are 78 columns
 
       // Timed terminal events (text comes from real runs; only the timing is authored).
       const events = [];

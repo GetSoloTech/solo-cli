@@ -22,25 +22,23 @@ MOVED: dict[str, tuple[str, list[str]]] = {
         "Model serving moved to solo-swarm, which launches the engine, routes to it and can share it.",
         [
             "solo-swarm local launch {engine} --model {model}",
-            "solo-swarm local detect --add          # or register an engine that's already running",
-            "solo-swarm node                        # OpenAI-compatible API on http://127.0.0.1:8899",
+            "solo swarm join --engine {engine}   # share it; API on :8899",
+            "solo swarm install                  # if solo-swarm is missing",
         ],
     ),
     "status": (
-        "Server status moved to solo-swarm's node API. Model training status is `solo models status <org/model>`.",
-        ["curl -s http://127.0.0.1:8899/v1/swarm/status", "solo-swarm credits"],
+        "Server status moved to the swarm node. Model training status is `solo models status <org/model>`.",
+        ["solo swarm status", "solo-swarm credits"],
     ),
-    "stop": (
-        "Engines and the node are managed by solo-swarm: stop the node with Ctrl+C in its terminal.",
-        ["solo-swarm local engines                # the engines it can launch and stop with the node"],
-    ),
+    "stop": ("Engines and the node are managed by solo-swarm now.", ["solo swarm leave"]),
     "test": (
         "Inference smoke tests moved to solo-router.",
-        ['solo-swarm chat "say hello"', 'solo-router run "say hello"'],
+        ['solo swarm chat "say hello"', 'solo-router run "say hello"'],
     ),
     "list": (
-        "Local engine models are listed by solo-swarm; Hub models by `solo models list`.",
-        ["curl -s http://127.0.0.1:8899/v1/models   # models the local node can serve", "solo-router models", "solo models list                          # models on Solo Hub"],
+        "Local engine models are listed by the node and solo-router; Hub models by `solo models list`.",
+        ["curl -s http://127.0.0.1:8899/v1/models   # models the local node can serve", "solo-router models",
+         "solo models list                          # models on Solo Hub"],
     ),
     "benchmark": (
         "Throughput benchmarks moved to solo-swarm.",
@@ -52,7 +50,11 @@ MOVED: dict[str, tuple[str, list[str]]] = {
 def replacement(command: str, engine: str | None = None, model: str | None = None) -> list[str]:
     _, lines = MOVED[command]
     eng = ENGINES.get((engine or "vllm").lower(), engine or "vllm")
-    return [ln.format(engine=eng, model=model or "<hf-repo-or-model>") for ln in lines]
+    out = [ln.format(engine=eng, model=model or "<hf-repo-or-model>") for ln in lines]
+    # Line the "# ..." comments up in one column, whatever the engine name's length.
+    split = [ln.split("  # ", 1) if "  # " in ln else [ln] for ln in out]
+    width = max((len(parts[0].rstrip()) for parts in split if len(parts) == 2), default=0)
+    return [f"{parts[0].rstrip():<{width}}   # {parts[1]}" if len(parts) == 2 else parts[0] for parts in split]
 
 
 def moved(command: str, engine: str | None = None, model: str | None = None) -> None:

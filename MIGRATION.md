@@ -7,15 +7,16 @@ solo-cli is now about robots and their assets on Solo Hub. Serving and routing L
 
 | Before | Now |
 |---|---|
-| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo-swarm node` |
-| `solo status` | `curl -s http://127.0.0.1:8899/v1/swarm/status`; training status: `solo models status <org/model>` |
+| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo swarm join --engine vllm` |
+| `solo status` | `solo swarm status`; training status: `solo models status <org/model>` |
 | `solo list` | `solo-router models`; Hub models: `solo models list` |
-| `solo test` | `solo-swarm chat "say hello"` or `solo-router run "say hello"` |
-| `solo stop`, `solo benchmark` | Ctrl+C the node; `solo-swarm bench` |
+| `solo test` | `solo swarm chat "say hello"` or `solo-router run "say hello"` |
+| `solo stop`, `solo benchmark` | `solo swarm leave`; `solo-swarm bench` |
 | `solo download`, `solo setup-usb` | `solo models download`, `solo robo --setup-usb` (old names still work) |
 
 The removed commands print their replacement and exit with status 2 for one release. `solo setup` no longer asks
 for a model server; it asks for your robot, and drops the old `server` key from `~/.solo/config.json`.
+`solo swarm join` still shares a server an older `solo serve` started (it is recorded in `active_model`).
 
 ---
 

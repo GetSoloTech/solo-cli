@@ -20,6 +20,7 @@
 [Skills](#deterministic-skills) ·
 [Workshops](#workshops) ·
 [Solo Hub](#solo-hub-robots-models-skills-workshops) ·
+[Swarm](#models-and-the-swarm-solo-router) ·
 [Agents](#for-ai-agents) ·
 [Docs](https://docs.getsolo.tech)
 
@@ -224,19 +225,38 @@ solo skills list                         # deterministic skills (above)
 solo workshops list                      # hands-on modules (above)
 ```
 
-## Serving models moved to solo-router
+## Models and the swarm: solo-router
 
-Running LLMs and VLMs (Ollama, vLLM, llama.cpp), routing between them and the cloud, and sharing GPUs is now
+Running LLMs and VLMs (vLLM, Ollama, llama.cpp, SGLang), routing between them and the cloud, and sharing GPUs is
 [solo-router](https://github.com/ddiddi/solo-router) and its `solo-swarm` node, which also bill cloud planning to
-Solo Hub credits. The old commands still exist for one release: they print the replacement and exit with status 2.
+Solo Hub credits. `solo swarm` drives that node from here: it shares your local model with the
+[solo-swarm](https://github.com/ddiddi/solo-router/tree/main/swarm) network and gives you an OpenRouter-compatible API
+backed by everyone else's machines. Serving earns credit, and credit pays for the inference you use.
+
+```bash
+solo swarm install                                   # the solo-swarm binary (prebuilt, checksum-verified)
+solo-swarm local launch vllm --model Qwen/Qwen3-8B   # start an engine (or use one that's already running)
+solo swarm join --bootstrap <peer>:7470              # share it (finds running engines; or --engine vllm --url ...)
+solo swarm connect claude-code                       # or codex, opencode, kilo, hermes, goose
+solo swarm wallet                                    # credit, level, and what each model pays
+solo swarm privacy test "mail jane@example.com"      # what a peer would see: mail [EMAIL_1]
+solo swarm leave
+```
+
+Peer links are encrypted, and emails, keys and your own terms are replaced with placeholders before a request
+reaches a peer. `solo swarm join --no-share` uses the swarm without serving (grace credit only), and `--dry-run`
+prints what would run.
+
+solo-cli no longer starts model servers itself. The old commands still exist for one release: they print the
+replacement and exit with status 2.
 
 | Before | Now |
 |---|---|
-| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo-swarm node` |
-| `solo status` | `curl -s http://127.0.0.1:8899/v1/swarm/status` · `solo models status <org/model>` for training |
+| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo swarm join --engine vllm` |
+| `solo status` | `solo swarm status` · `solo models status <org/model>` for training |
 | `solo list` | `solo-router models` · `solo models list` for Solo Hub |
-| `solo test` | `solo-swarm chat "say hello"` · `solo-router run "say hello"` |
-| `solo stop` / `solo benchmark` | Ctrl+C the node · `solo-swarm bench` |
+| `solo test` | `solo swarm chat "say hello"` · `solo-router run "say hello"` |
+| `solo stop` / `solo benchmark` | `solo swarm leave` · `solo-swarm bench` |
 | `solo download` / `solo setup-usb` | `solo models download` / `solo robo --setup-usb` (old names still work) |
 
 ## For AI agents
@@ -260,6 +280,7 @@ Let an agent drive the robot loop, in plain conversation or through tools:
 | `solo models` | Models on Solo Hub: `list`, `show`, `download`, `status`, `finetune` |
 | `solo skills` | Deterministic skills: `list`, `show`, `call`, `plan`, `tools`, `serve`, `verify`, `router-config` |
 | `solo workshops` | Hands-on modules: `list`, `show`, `get`, `run` |
+| `solo swarm` | Share a local model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
 | `solo login` / `logout` / `whoami` | Solo Hub authentication and account info |
 
 ## Solo Tech in the wild

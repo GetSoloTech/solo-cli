@@ -275,7 +275,7 @@ def test_lesson_tables_end_before_the_next_paragraph(module):
     """A table row followed directly by text glues that text into the table, on GitHub and on the Hub."""
     lines = (ROOT / module / "README.md").read_text(encoding="utf-8").splitlines()
     in_code = False
-    for n, (line, nxt) in enumerate(zip(lines, lines[1:]), 1):
+    for n, (line, nxt) in enumerate(zip(lines, lines[1:], strict=False), 1):
         in_code ^= line.lstrip().startswith("```")
         if not in_code and line.startswith("|") and nxt.strip() and not nxt.startswith("|"):
             pytest.fail(f"README.md:{n}: add a blank line after the table")

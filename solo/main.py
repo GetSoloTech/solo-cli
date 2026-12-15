@@ -91,5 +91,5 @@ def setup():
         "  solo robo --setup-usb          # serial-port permissions for the arms\n"
         f"  solo robots show {robot_type:<13} # models, skills and workshops for your robot\n"
         f"  solo workshops list --robot {robot_type}\n"
-        "  [dim]LLM/VLM serving and routing: pip install solo-router (`solo serve` shows how)[/]"
+        "  [dim]Share a local LLM/VLM and use the swarm: solo swarm join (serving lives in solo-router)[/]"
     )

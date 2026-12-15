@@ -48,6 +48,7 @@ solo workshops index        # regenerates solo/workshops/index.json (CI runs --c
 - `solo/main.py` - Setup wizard logic (HuggingFace, hardware check, robot type, Solo Hub login)
 - `solo/commands/` - Command implementations; sub-apps `robots_cmd.py`, `models.py`, `skills.py`, `workshops.py`
 - `solo/commands/moved.py` - Stubs for the serving commands that moved to solo-router
+- `solo/commands/swarm.py` - `solo swarm` sub-app: wraps the solo-swarm binary (ddiddi/solo-router `swarm/`); pure helpers are tested in `tests/swarm/`
 - `solo/hub/` - Solo Hub integration (auth via device code flow, API client, model caching)
 - `solo/hub/catalog.py` - Robots / skills / workshops: `GET /api/v1/{kind}` on the Hub, bundled copy as offline fallback
 - `solo/workshops/<id>/` - Workshop modules: `workshop.json`, `README.md` (lesson), `scripts/NN_*.sh|py` that call `solo`

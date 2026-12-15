@@ -2,7 +2,7 @@
 
 import pytest
 
-GROUPS = ["robo", "setup", "login", "logout", "whoami", "robots", "models", "skills", "workshops"]
+GROUPS = ["robo", "setup", "login", "logout", "whoami", "robots", "models", "skills", "workshops", "swarm"]
 MOVED = ["serve", "stop", "test", "list", "benchmark"]
 
 
@@ -27,13 +27,32 @@ def test_serve_translates_old_flags_to_solo_swarm(cli):
     result = cli("serve", "--server", "llama.cpp", "--model", "bartowski/Qwen3-8B-GGUF", "--port", "5070", "--ui")
     assert result.exit_code == 2
     assert "solo-swarm local launch llamacpp --model bartowski/Qwen3-8B-GGUF" in result.output
+    assert "solo swarm join --engine llamacpp" in result.output
 
 
 @pytest.mark.parametrize("server,engine", [("ollama", "ollama"), ("vllm", "vllm"), ("llama.cpp", "llamacpp"), (None, "vllm")])
 def test_engine_names_match_solo_swarm(server, engine):
     from solo.commands.moved import replacement
+    from solo.commands.swarm import ENGINES
 
-    assert replacement("serve", engine=server)[0].startswith(f"solo-swarm local launch {engine} ")
+    lines = replacement("serve", engine=server)
+    assert lines[0].startswith(f"solo-swarm local launch {engine} ")
+    assert lines[1].startswith(f"solo swarm join --engine {engine} ")
+    assert engine in ENGINES.values()  # `solo swarm join --engine` accepts it
+
+
+def test_stub_hints_only_name_real_solo_swarm_subcommands():
+    """Every `solo swarm X` a stub suggests exists in the swarm sub-app."""
+    import typer
+
+    from solo.commands.moved import MOVED, replacement
+    from solo.commands.swarm import app as swarm_app
+
+    names = set(typer.main.get_command(swarm_app).commands)
+    for command in MOVED:
+        for line in replacement(command):
+            if line.startswith("solo swarm "):
+                assert line.split()[2] in names, line
 
 
 def test_status_with_a_model_still_checks_training_on_the_hub(cli, monkeypatch):
