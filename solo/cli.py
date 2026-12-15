@@ -97,6 +97,19 @@ def whoami():
     _whoami()
 
 
+
+@app.command()
+def ui(
+    port: int = typer.Option(41414, "--port", "-p", help="Local port for the bridge (a free one is used if taken)"),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Print the link instead of opening the browser"),
+    engine: Optional[str] = typer.Option(None, "--engine", help="Engine Solo App chats with (vllm, ollama, llamacpp, sglang); default: the local swarm node"),
+    url: Optional[str] = typer.Option(None, "--url", help="OpenAI-compatible base URL of that engine, e.g. http://127.0.0.1:8000/v1"),
+):
+    """Open Solo App (app.getsolo.tech) in your browser, connected to this machine."""
+    from solo.commands.ui import ui as _ui
+
+    _ui(port=port, open_browser=not no_browser, engine=engine, url=url)
+
 # Solo Hub asset groups. Each sub-app imports only typer and rich at load time.
 from solo.commands.robots_cmd import app as _robots_app  # noqa: E402
 from solo.commands.models import app as _models_app  # noqa: E402

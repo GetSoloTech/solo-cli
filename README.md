@@ -204,6 +204,24 @@ Modules live in [`solo/workshops/`](solo/workshops/) and ship with the CLI, so t
 commands. A test runs every script through the real command tree, so a renamed flag can't break a workshop silently.
 New module? Add a folder with `workshop.json`, `README.md` and `scripts/`, then run `solo workshops index`.
 
+## Solo App in your browser
+
+`solo ui` opens [Solo App](https://app.getsolo.tech), the WebGPU web app, connected to this machine. There's no
+desktop app to install: the CLI starts a bridge on `127.0.0.1` and opens the browser already paired.
+
+```bash
+solo swarm join --engine vllm    # optional: a local engine Solo App can chat with (node API on :8899)
+solo ui                          # opens app.getsolo.tech, paired with this machine
+solo ui --no-browser             # print the link instead (headless or remote shells)
+solo ui --engine ollama --url http://127.0.0.1:11434/v1   # chat with a specific engine
+```
+
+Solo App then shows this machine's hardware, its local engine and the swarm node, and can send chat requests to
+that engine. The bridge answers only Solo App's origin and requests carrying the one-time token from the link
+(kept in the URL fragment, so it never reaches a server), and it never shares your Solo Hub token. Chrome asks
+once to let the site reach devices on your local network: choose Allow. Press Ctrl+C to disconnect. For local
+development, `SOLO_APP_URL=http://localhost:3000 solo ui`.
+
 ## Solo Hub: robots, models, skills, workshops
 
 [hub.getsolo.tech](https://hub.getsolo.tech) is where Solo's assets live. The CLI reads it, and falls back to the
@@ -280,6 +298,7 @@ Let an agent drive the robot loop, in plain conversation or through tools:
 | `solo models` | Models on Solo Hub: `list`, `show`, `download`, `status`, `finetune` |
 | `solo skills` | Deterministic skills: `list`, `show`, `call`, `plan`, `tools`, `serve`, `verify`, `router-config` |
 | `solo workshops` | Hands-on modules: `list`, `show`, `get`, `run` |
+| `solo ui` | Open Solo App (app.getsolo.tech) in the browser, connected to this machine |
 | `solo swarm` | Share a local model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
 | `solo login` / `logout` / `whoami` | Solo Hub authentication and account info |
 

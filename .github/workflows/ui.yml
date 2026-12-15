@@ -1,0 +1,27 @@
+name: ui
+
+on:
+  push:
+    branches: [main]
+    paths: ["solo/commands/ui.py", "solo/commands/swarm.py", "tests/ui/**", ".github/workflows/ui.yml"]
+  pull_request:
+    paths: ["solo/commands/ui.py", "solo/commands/swarm.py", "tests/ui/**", ".github/workflows/ui.yml"]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # solo.commands.ui needs only typer and rich; the tests run the bridge against a stand-in model server.
+      - run: pip install pytest typer rich
+      - run: python -m pytest -q tests/ui
+        env:
+          PYTHONPATH: .
