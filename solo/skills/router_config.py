@@ -7,7 +7,7 @@ from importlib import resources
 
 
 def overlay_text() -> str:
-    return resources.files("solo.skills").joinpath("router.yaml").read_text()
+    return resources.files("solo.skills").joinpath("router.yaml").read_text(encoding="utf-8")
 
 
 def merge_router_config(base: dict, overlay: dict, base_url: str | None = None) -> dict:
