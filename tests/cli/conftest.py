@@ -1,11 +1,14 @@
 import os
+import re
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 REPO = Path(__file__).resolve().parents[2]
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
 @pytest.fixture(autouse=True)
@@ -15,6 +18,9 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
     monkeypatch.setenv("COLUMNS", "200")
     monkeypatch.setenv("NO_COLOR", "1")
+    # Rich forces styled output on CI (GITHUB_ACTIONS, FORCE_COLOR, ...): tests compare plain text.
+    for var in ("GITHUB_ACTIONS", "FORCE_COLOR", "TTY_COMPATIBLE", "TTY_INTERACTIVE", "JUPYTER_COLUMNS"):
+        monkeypatch.delenv(var, raising=False)
     import requests
 
     def offline(*a, **k):
@@ -31,7 +37,9 @@ def cli():
     runner = CliRunner()
 
     def invoke(*args, input=None):
-        return runner.invoke(app, list(args), input=input, catch_exceptions=False)
+        result = runner.invoke(app, list(args), input=input, catch_exceptions=False)
+        # Belt and braces: assertions see what a user reads, whatever styling the terminal got.
+        return SimpleNamespace(exit_code=result.exit_code, output=ANSI.sub("", result.output))
 
     return invoke
 
