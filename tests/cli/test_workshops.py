@@ -267,3 +267,14 @@ def test_step_four_is_deterministic(solo_on_path):
             for _ in range(2)]
     assert runs[0].returncode == 0, runs[0].stderr
     assert runs[0].stdout == runs[1].stdout and "digest=" in runs[0].stdout
+
+
+@pytest.mark.parametrize("module", MODULES)
+def test_lesson_tables_end_before_the_next_paragraph(module):
+    """A table row followed directly by text glues that text into the table, on GitHub and on the Hub."""
+    lines = (ROOT / module / "README.md").read_text(encoding="utf-8").splitlines()
+    in_code = False
+    for n, (line, nxt) in enumerate(zip(lines, lines[1:]), 1):
+        in_code ^= line.lstrip().startswith("```")
+        if not in_code and line.startswith("|") and nxt.strip() and not nxt.startswith("|"):
+            pytest.fail(f"README.md:{n}: add a blank line after the table")

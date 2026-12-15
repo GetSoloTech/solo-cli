@@ -39,7 +39,9 @@ why the others were rejected. Step 4 shows the three routes that matter on a rob
 | --- | --- | --- |
 | "plan how to clear the table…" | a planner LLM (on the robot without cloud keys) | long horizon, needs reasoning |
 | "pick up the red cube…" with a camera at 30 Hz | a VLA policy (pi0, SmolVLA, ACT) | closed-loop manipulation |
-| "stop!" | the deterministic safety controller | never a learned model, never off the robot | `solo skills router-config --merge router.yaml` adds the skills backend to a router
+| "stop!" | the deterministic safety controller | never a learned model, never off the robot |
+
+`solo skills router-config --merge router.yaml` adds the skills backend to a router
 config, so plans that name skills run here instead of on a model.
 
 ## Try next
