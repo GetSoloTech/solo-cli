@@ -110,3 +110,7 @@ cython_debug/
 tmp/
 temp/ 
 .qodo
+
+# HyperFrames working files
+media/videos/**/.hyperframes/
+media/videos/**/node_modules/

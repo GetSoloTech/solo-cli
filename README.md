@@ -37,6 +37,25 @@ Solo-CLI powers users of Physical AI Inference by providing access to efficiency
   </table>
 </div>
 
+## See it in action
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-cli-walkthrough.mp4"><img src="media/demos/solo-cli-walkthrough.gif" alt="Solo CLI walkthrough: solo setup, then solo robo calibrate, teleop, record, train and inference on an SO-101 arm" width="100%"></a>
+      <br><b>From unboxing to autonomy in six commands</b>
+      <br><sub><a href="#walkthrough-from-unboxing-to-autonomy">Walkthrough</a> · <a href="media/demos/solo-cli-walkthrough.mp4">MP4</a></sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="media/demos/solo-skills-demo.mp4"><img src="media/demos/solo-skills-demo.gif" alt="An LLM plan, move_above, grasp, lift, release, go_home, executed by solo skills as a deterministic SO-101 joint trajectory that puts the red cube in the bowl" width="100%"></a>
+      <br><b>An LLM decides what. Solo skills decide exactly how.</b>
+      <br><sub><a href="#deterministic-skills">Deterministic skills</a> · <a href="media/demos/solo-skills-demo.mp4">MP4</a></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Both films are rendered with <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> from real solo-cli output: the arm motion is the exact trajectory <code>solo skills plan</code> returns (digest <code>6d9f7451…</code>), not hand animation. Sources and a re-render script are in <a href="media/videos/">media/videos</a>.</sub>
+
 ---
 
 > [!TIP]
@@ -131,6 +150,21 @@ solo --help
 
 
 ```
+
+## Walkthrough: from unboxing to autonomy
+
+The six commands from the walkthrough video, in order. Each step saves its settings, so `-y` reuses them next time.
+
+| # | Command | What happens |
+|---|---|---|
+| 1 | `solo setup` | Detects CPU, memory and GPU (CUDA, ROCm, Metal or CPU-only), picks a model server (Ollama, vLLM or llama.cpp) and saves `~/.solo/config.json`. |
+| 2 | `solo robo --calibrate all` | Calibrates every joint of your leader and follower arms (SO100/SO101, Koch, RealMan). `solo robo --scan` finds their ports if you're unsure. |
+| 3 | `solo robo --teleop` | Move the leader by hand; the follower mirrors it in real time, with your cameras on screen. |
+| 4 | `solo robo --record` | Records teleoperated episodes as a LeRobot dataset, kept locally or pushed to the Hugging Face Hub. |
+| 5 | `solo robo --train` | Trains a SmolVLA, ACT or PI0 policy on that dataset and pushes it to the Hub. |
+| 6 | `solo robo --inference` | Runs the trained policy (or any Hub model) on the follower arm. |
+
+Add deterministic skills on top: `solo skills plan "move_above(red_cube) …"` turns an LLM's plan into an exact joint trajectory ([details](#deterministic-skills)).
 
 ## Solo Hub - Authentication and Model Downloads
 
@@ -241,6 +275,20 @@ curl http://localhost:5070/api/chat -d '{
   ]
 }'
 ```
+
+## Solo Tech in the wild
+
+Robots, builders and conversations from Solo Tech's community:
+
+| | Where | What |
+|---|---|---|
+| 🤖 | [Physical AI Hack 2026](https://luma.com/8ca2z1rr) | 1,000+ builders fine-tuning and deploying VLAs on Unitree G1, OpenDroid R1D2/R2D3, Open Duck Mini, SO-101 and LeKiwi, presented by Solo Tech. |
+| 🦾 | [Robot Build-a-thon on X](https://x.com/GetSoloTech/status/1965085349014880552) | Teams assemble SO-101 arms from scratch, then deploy models to them with Solo. |
+| 🏋️ | [AI & Robotics Gym on X](https://x.com/Solo__Tech/status/2010001089198993616) | Real robots, real sensor data and real physics: deploy, train and iterate on Physical AI at [gym.getsolo.tech](https://gym.getsolo.tech). |
+| 🎙️ | [Scaling Laws podcast (Lawfare)](https://www.lawfaremedia.org/article/scaling-laws--founders---founders--dhruv-diddi-of-solo-tech) | Founder Dhruv Diddi on moving AI models off the cloud and onto robots and edge devices. |
+| 🎙️ | [Beyond the Bench podcast](https://podcast.app/beyond-the-bench-p6247093) | How vision-language-action models let robots see, understand and act. |
+
+Follow along: [X @GetSoloTech](https://x.com/GetSoloTech) · [X @Solo__Tech](https://x.com/Solo__Tech) · [LinkedIn](https://www.linkedin.com/company/get-solo-tech/) · [Discord](https://discord.gg/8kR5VvATUq) · [Substack](https://getsolotech.substack.com/). Built something with Solo CLI? Open a PR adding your clip here.
 
 ## Configuration
 Navigate to config file
