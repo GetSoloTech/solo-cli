@@ -1,0 +1,2 @@
+# Workshop scripts run under bash: keep LF on every OS (a CRLF checkout on Windows would break them).
+solo/workshops/** text eol=lf

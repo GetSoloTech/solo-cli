@@ -1,4 +1,25 @@
-# Migration Guide: solo-server → solo-cli
+# Migration Guide
+
+## 0.7: model serving moved to solo-router
+
+solo-cli is now about robots and their assets on Solo Hub. Serving and routing LLMs/VLMs moved to
+[solo-router](https://github.com/ddiddi/solo-router) and its `solo-swarm` node.
+
+| Before | Now |
+|---|---|
+| `solo serve -s vllm -m <model>` | `solo-swarm local launch vllm --model <model>`, then `solo-swarm node` |
+| `solo status` | `curl -s http://127.0.0.1:8899/v1/swarm/status`; training status: `solo models status <org/model>` |
+| `solo list` | `solo-router models`; Hub models: `solo models list` |
+| `solo test` | `solo-swarm chat "say hello"` or `solo-router run "say hello"` |
+| `solo stop`, `solo benchmark` | Ctrl+C the node; `solo-swarm bench` |
+| `solo download`, `solo setup-usb` | `solo models download`, `solo robo --setup-usb` (old names still work) |
+
+The removed commands print their replacement and exit with status 2 for one release. `solo setup` no longer asks
+for a model server; it asks for your robot, and drops the old `server` key from `~/.solo/config.json`.
+
+---
+
+# solo-server → solo-cli
 
 ## 📢 Important Notice
 
@@ -14,7 +35,7 @@ The package has been renamed from **`solo-server`** to **`solo-cli`** to better 
 ### What Stayed the Same?
 
 - **CLI Command**: Still use `solo` command (no change)
-- **All Commands**: `solo setup`, `solo serve`, `solo robo`, etc. work exactly the same
+- **All Commands**: `solo setup`, `solo robo`, etc. work exactly the same (see 0.7 above for serving)
 - **Functionality**: All features remain identical
 
 ---
@@ -88,8 +109,8 @@ solo setup
 # Check the CLI works
 solo --help
 
-# Check your configuration
-solo status
+# Check your configuration and Solo Hub login
+solo whoami
 ```
 
 ---

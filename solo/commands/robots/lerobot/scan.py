@@ -588,7 +588,7 @@ def scan_motors():
             typer.echo("   • Make sure the correct drivers are installed")
             typer.echo("   • Try a different USB port or cable")
         else:
-            typer.echo("   • Run 'solo setup-usb' to configure USB permissions")
+            typer.echo("   • Run 'solo robo --setup-usb' to configure USB permissions")
         return
     
     typer.echo(f"📡 Found {len(ports)} serial port(s):\n")
@@ -672,7 +672,7 @@ def scan_motors():
             typer.echo("      • Close any other apps using the COM port (Arduino IDE, etc.)")
             typer.echo("      • Install CH340/FTDI drivers if needed")
         else:
-            typer.echo("   3. Run 'solo setup-usb' if you have permission issues")
+            typer.echo("   3. Run 'solo robo --setup-usb' if you have permission issues")
         typer.echo("   4. Try unplugging and replugging the USB cable")
     else:
         if detected_robot_type:

@@ -15,20 +15,10 @@ def load_config():
         config = yaml.safe_load(file)
     return config
 
-def get_server_config(server_type):
-    """Get configuration for a specific server type."""
-    config = load_config()
-    return config.get('servers', {}).get(server_type, {})
-
 def get_path_config():
     """Get path configuration."""
     config = load_config()
     return config.get('paths', {})
-
-def get_timeout_config():
-    """Get timeout configuration."""
-    config = load_config()
-    return config.get('timeouts', {})
 
 def get_repository_config():
     """Get repository configuration."""
