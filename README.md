@@ -124,8 +124,10 @@ Cameras: OpenCV and Intel RealSense, mapped to viewing angles and shown during t
 solo robo --scan                 # find connected motors on every serial port
 solo robo --diagnose             # detailed connection diagnostics
 solo setup-usb                   # Linux: udev rules + dialout group; macOS: driver check
-solo robo --replay --dataset <repo_id> --episode 0    # replay a recorded episode
 solo robo --teleop -y            # reuse saved settings, skip the prompts
+
+# Replay a recorded episode
+solo robo --replay --dataset <repo_id> --episode 0
 ```
 
 More: [Solo Robo docs](solo/commands/robots/lerobot/README.md).
@@ -148,11 +150,13 @@ the same input gives the same output, byte for byte, and every call returns a SH
 | **Safety** | `emergency_stop` · `workspace_check` · `sphere_collision_check` · `apply_guardrails` |
 
 ```bash
-solo skills list                                                     # browse by category
-solo skills call so101_inverse_kinematics '{"tip": [0.2, 0.0, 0.05]}' # one exact answer, with a digest
-solo skills tools                                                    # OpenAI tools array for function calling
-solo skills serve                                                    # HTTP :8300; solo-router action backend on /act
-solo skills verify                                                   # run every example twice, compare digests
+solo skills list        # browse by category
+solo skills tools       # OpenAI tools array for function calling
+solo skills serve       # HTTP :8300; solo-router action backend on /act
+solo skills verify      # run every example twice, compare digests
+
+# One exact answer, with a SHA-256 digest
+solo skills call so101_inverse_kinematics '{"tip": [0.2, 0.0, 0.05]}'
 ```
 
 When a plan can't be done (out of reach, past a joint limit, an unknown object, a missed grasp), the skill returns a
