@@ -34,6 +34,8 @@ setup(
     ],
     extras_require={
         "dev": ["pytest", "black", "isort"],
+        # I2RT YAM arms (CAN bus): `pip install "solo-cli[yam]"`
+        "yam": ["i2rt @ git+https://github.com/i2rt-robotics/i2rt.git"],
     },
     python_requires=">=3.8",
     entry_points={

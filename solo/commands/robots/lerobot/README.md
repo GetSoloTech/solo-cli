@@ -57,8 +57,35 @@ Solo CLI supports multiple robot configurations:
 - **Koch**: Single-arm setups using Dynamixel motors
 - **Bimanual**: Dual-arm configurations (left + right)
 - **RealMan**: Network-connected industrial robots (SO101 leader + RealMan follower)
+- **Bimanual YAM (I2RT)**: Two YAM follower arms on CAN bus, teleoperated with two YAM leader arms with teaching handles
 
 The robot type is auto-detected when you connect your arms, or you can manually select it during setup.
+
+### Bimanual YAM (I2RT)
+
+YAM arms talk over CAN rather than USB serial, have absolute encoders and factory motor IDs, so there is no
+port scan, motor ID or calibration step.
+
+```bash
+pip install "solo-cli[yam]"                 # installs the I2RT SDK
+sudo ip link set can0 up type can bitrate 1000000   # once per CAN adapter (can0..can3), or use
+                                            # I2RT's devices/install_devices.sh for stable names on boot
+solo robo --motors all                      # choose "Bimanual YAM": record each arm's CAN interface
+solo robo --teleop                          # leaders drive followers; the trigger drives the gripper
+solo robo --record                          # LeRobot dataset with 14-D actions
+solo robo --train                           # e.g. PI0.5 or GR00T (options 6 and 7)
+solo robo --inference
+```
+
+| | Default | Notes |
+|---|---|---|
+| Followers | `can0` (left), `can1` (right) | `yam`, `yam_pro`, `yam_ultra`, `yam_ultra_2` or `big_yam`; gripper `linear_4310` (stock) |
+| Leaders | `can2` (left), `can3` (right) | teaching handle `yam_teaching_handle_v1` or `_v2` |
+| Actions | 14 values | left joints 1-6 (rad), left gripper (0 closed to 1 open), then the right arm |
+| Safety | `max_relative_target = 0.2` rad | larger per-step joint jumps are clipped; grippers are clamped to 0-1 |
+
+On disconnect the follower arms glide back to the pose they had at connect, then the motors are released:
+keep a hand near the arms and a hardware e-stop within reach.
 
 ---
 
@@ -191,6 +218,8 @@ solo robo --train
   3. **PI0** - Policy Iteration Zero
   4. **TDMPC** - Temporal Difference MPC
   5. **Diffusion Policy** - Good for most tasks
+  6. **PI0.5** - Physical Intelligence's open VLA, finetuned from `lerobot/pi05_base` (bfloat16 + gradient checkpointing; needs a large GPU)
+  7. **GR00T N1.5** - NVIDIA's foundation model, from `nvidia/GR00T-N1.5-3B` (needs LeRobot's `groot` extra and flash-attn)
 - Set training steps and batch size.
 - Choose output directory; if it exists, pick: resume, overwrite, or new directory.
 - Choose whether to push the trained model to HuggingFace Hub (prompts for auth and repo name).

@@ -18,6 +18,7 @@ ROBOT_TYPE_MENU = {
     4: ("Bimanual SO100", "bi_so100"),
     5: ("Bimanual SO101", "bi_so101"),
     6: ("RealMan R1D2 - SO101 leader", "realman_r1d2"),
+    7: ("Bimanual YAM (I2RT) - CAN bus", "bi_yam"),
 }
 
 

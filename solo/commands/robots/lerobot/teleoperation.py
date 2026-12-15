@@ -14,6 +14,8 @@ from solo.commands.robots.lerobot.config import (
     save_lerobot_config,
     is_bimanual_robot,
     is_realman_robot,
+    is_yam_robot,
+    create_yam_configs,
     create_bimanual_leader_config,
     create_bimanual_follower_config,
     validate_lerobot_config,
@@ -48,8 +50,14 @@ def teleoperation(config: dict = None, auto_use: bool = False) -> bool:
             robot_type = auto_detect_robot(default="so101")
             config['robot_type'] = robot_type
         
+        # I2RT YAM: CAN interfaces instead of USB ports
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import get_yam_configs
+            config['yam_config'] = get_yam_configs(config)
+            leader_port = follower_port = None
+
         # Check if RealMan and handle network-based follower
-        if is_realman_robot(robot_type):
+        elif is_realman_robot(robot_type):
             from solo.commands.robots.lerobot.utils.helper import get_realman_configs, port_detection
             
             # Leader is SO101 (USB)
@@ -111,15 +119,30 @@ def teleoperation(config: dict = None, auto_use: bool = False) -> bool:
         
         # Debug: Show port/connection assignments
         typer.echo(f"\n🔌 Connection Configuration:")
-        typer.echo(f"   • Leader port:   {leader_port}")
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import load_yam_config
+            yam_cfg = config.get('yam_config') or load_yam_config(config)
+            typer.echo(f"   • Leaders (CAN):   {yam_cfg['left_leader_channel']}, {yam_cfg['right_leader_channel']}")
+            typer.echo(f"   • Followers (CAN): {yam_cfg['left_channel']}, {yam_cfg['right_channel']}")
+        elif is_realman_robot(robot_type):
+            typer.echo(f"   • Leader port:   {leader_port}")
             realman_config = config.get('realman_config', {})
             typer.echo(f"   • Follower:      RealMan @ {realman_config.get('ip', 'N/A')}:{realman_config.get('port', 'N/A')}")
         else:
+            typer.echo(f"   • Leader port:   {leader_port}")
             typer.echo(f"   • Follower port: {follower_port}")
         
         # Create configurations based on robot type
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import load_yam_config
+            leader_config, follower_config = create_yam_configs(
+                config.get('yam_config') or load_yam_config(config),
+                camera_config,
+                leader_id=leader_id,
+                follower_id=follower_id,
+            )
+
+        elif is_realman_robot(robot_type):
             # RealMan: SO101 leader (USB) + RealMan follower (network)
             from solo.commands.robots.lerobot.realman_config import create_realman_follower_config
             

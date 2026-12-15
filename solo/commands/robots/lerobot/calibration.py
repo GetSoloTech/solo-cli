@@ -354,6 +354,21 @@ def calibration(main_config: dict = None, arm_type: str = None) -> Dict:
     config['robot_type'] = robot_type
     is_bimanual = is_bimanual_robot(robot_type)
     is_realman = is_realman_robot(robot_type)
+
+    # I2RT YAM: absolute encoders and self-calibrating grippers, so only check the CAN links
+    from solo.commands.robots.lerobot.config import is_yam_robot
+    if is_yam_robot(robot_type):
+        from solo.commands.robots.lerobot.yam_setup import get_yam_configs
+        typer.echo("\n🤖 I2RT YAM arms have absolute encoders: there is nothing to calibrate.")
+        yam_cfg = get_yam_configs(main_config or {}, ask=not reuse_all)
+        config.update({
+            'yam_config': yam_cfg,
+            'leader_calibrated': True,
+            'follower_calibrated': True,
+        })
+        save_lerobot_config(main_config, config)
+        typer.echo("🎮 You can now run 'solo robo --teleop' to start teleoperation.")
+        return config
     
     # Determine which arms to calibrate based on arm_type parameter
     if arm_type == "leader":
@@ -598,9 +613,11 @@ def check_calibration_success(arm_config: dict, setup_motors: bool = False) -> N
     leader_configured = arm_config.get('leader_port') and arm_config.get('leader_calibrated')
     # For RealMan, follower uses network (realman_config) instead of USB port
     follower_configured = (
-        (arm_config.get('follower_port') or arm_config.get('realman_config')) 
+        (arm_config.get('follower_port') or arm_config.get('realman_config') or arm_config.get('yam_config'))
         and arm_config.get('follower_calibrated')
     )
+    if arm_config.get('yam_config'):
+        leader_configured = arm_config.get('leader_calibrated')
     
     if leader_configured and follower_configured:
         typer.echo("🎉 All arms calibrated successfully!")

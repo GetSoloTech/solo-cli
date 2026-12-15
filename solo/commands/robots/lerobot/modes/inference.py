@@ -122,8 +122,10 @@ def inference_mode(config: dict, auto_use: bool = False):
                 else:
                     typer.echo(f"📂 Using local model: {policy_path}")
         
-        # Validate that we have the required settings
-        if not (follower_port and policy_path):
+        # Validate that we have the required settings (YAM uses CAN, not a follower port)
+        from solo.commands.robots.lerobot.config import is_yam_robot
+        has_follower = follower_port or is_yam_robot(robot_type)
+        if not (has_follower and policy_path):
             typer.echo("❌ Preconfigured settings missing required configuration")
             typer.echo("Please run calibration first or use new settings")
             preconfigured = None
@@ -141,9 +143,16 @@ def inference_mode(config: dict, auto_use: bool = False):
             config['robot_type'] = robot_type
         
         # Handle port/connection based on robot type
-        from solo.commands.robots.lerobot.config import is_realman_robot
+        from solo.commands.robots.lerobot.config import is_realman_robot, is_yam_robot
         from solo.commands.robots.lerobot.utils.helper import get_realman_configs, port_detection, prompt_arm_id
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            # I2RT YAM: both arms over CAN
+            from solo.commands.robots.lerobot.yam_setup import get_yam_configs
+            config['yam_config'] = get_yam_configs(config)
+            follower_port = None
+            typer.echo("✅ Found I2RT YAM arms (CAN):")
+            typer.echo(f"   • Robot type: {robot_type.upper()}")
+        elif is_realman_robot(robot_type):
             # RealMan: Load network config
             realman_config = get_realman_configs(config)
             config['realman_config'] = realman_config
@@ -161,7 +170,7 @@ def inference_mode(config: dict, auto_use: bool = False):
         
         # Check if leader arm is available for teleoperation
         use_teleoperation = False
-        if leader_port and leader_calibrated:
+        if (leader_port and leader_calibrated) or is_yam_robot(robot_type):
             use_teleoperation = Confirm.ask("Would you like to teleoperate during inference?", default=False)
             if use_teleoperation:
                 leader_id = prompt_arm_id(config, "leader", robot_type)
@@ -298,6 +307,7 @@ def inference_mode(config: dict, auto_use: bool = False):
             inference_time=inference_time,
             fps=30,
             use_teleoperation=use_teleoperation,
+            yam_config=config.get('yam_config') or config.get('lerobot', {}).get('yam_config'),
         )
         
         typer.echo("💡 Tips:")

@@ -12,6 +12,7 @@ from solo.commands.robots.lerobot.config import (
     validate_lerobot_config,
     is_bimanual_robot,
     is_realman_robot,
+    is_yam_robot,
 )
 from solo.commands.robots.lerobot.auth import authenticate_huggingface
 from solo.commands.robots.lerobot.dataset import handle_existing_dataset, normalize_repo_id
@@ -139,7 +140,9 @@ def recording_mode(config: dict, auto_use: bool = False):
         
         # Validate that we have the required settings
         # RealMan robots don't need follower_port (use network instead)
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            pass  # YAM uses CAN interfaces from the saved yam_config, not USB ports
+        elif is_realman_robot(robot_type):
             realman_config = preconfigured.get('realman_config')
             if not (leader_port and robot_type and realman_config):
                 typer.echo("❌ Preconfigured settings missing required RealMan configuration")
@@ -163,7 +166,12 @@ def recording_mode(config: dict, auto_use: bool = False):
             config['robot_type'] = robot_type
         
         # Handle port/connection detection based on robot type
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import get_yam_configs
+            config['yam_config'] = get_yam_configs(config)
+            leader_port = follower_port = None
+
+        elif is_realman_robot(robot_type):
             from solo.commands.robots.lerobot.utils.helper import get_realman_configs, port_detection
             
             # Leader is SO101 (USB)
@@ -321,7 +329,10 @@ def recording_mode(config: dict, auto_use: bool = False):
         }
         
         # Add robot-type specific configuration
-        if is_realman_robot(robot_type):
+        if is_yam_robot(robot_type):
+            from solo.commands.robots.lerobot.yam_setup import load_yam_config
+            record_config_kwargs['yam_config'] = config.get('yam_config') or load_yam_config(config)
+        elif is_realman_robot(robot_type):
             # Add RealMan network configuration
             realman_config = config.get('realman_config') or config.get('lerobot', {}).get('realman_config')
             record_config_kwargs.update({
