@@ -189,6 +189,11 @@ from solo.commands.skills import app as _skills_app  # noqa: E402
 
 app.add_typer(_skills_app, name="skills")
 
+# `solo swarm ...`: share the served model with the solo-swarm network. Imports typer and rich only.
+from solo.commands.swarm import app as _swarm_app  # noqa: E402
+
+app.add_typer(_swarm_app, name="swarm")
+
 
 if __name__ == "__main__":
     app()

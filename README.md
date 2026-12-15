@@ -207,6 +207,26 @@ References: [OpenAI API](https://platform.openai.com/docs/api-reference/introduc
 
 </details>
 
+## Share it: the swarm
+
+`solo swarm join` shares the model `solo serve` is running with the [solo-swarm](https://github.com/ddiddi/solo-router/tree/main/swarm)
+network and gives you an OpenRouter-compatible API backed by everyone else's machines. Serving earns credit, and
+credit pays for the inference you use.
+
+```bash
+solo serve --server vllm --model unsloth/Llama-3.2-1B-Instruct
+solo swarm install                      # the solo-swarm binary (prebuilt, checksum-verified)
+solo swarm join --bootstrap <peer>:7470 # share the served model, start a node
+solo swarm connect claude-code          # or codex, opencode, kilo, hermes, goose
+solo swarm wallet                       # credit, level, and what each model pays
+solo swarm privacy test "mail jane@example.com"   # what a peer would see: mail [EMAIL_1]
+solo swarm leave
+```
+
+Peer links are encrypted, and emails, keys and your own terms are replaced with placeholders before a request
+reaches a peer. `solo swarm join --no-share` uses the swarm without serving (grace credit only), and
+`--dry-run` prints what would run.
+
 ## Solo Hub
 
 Log in, pull tuned models for your organization and check training runs, from the terminal.
@@ -239,6 +259,7 @@ Let an agent drive the robot loop, in plain conversation or through tools:
 | `solo setup-usb` | USB permissions for LeRobot-compatible arms |
 | `solo skills` | Deterministic skills: `list`, `show`, `call`, `plan`, `tools`, `serve`, `verify`, `router-config` |
 | `solo serve` | Start a local model server (Ollama, vLLM, llama.cpp) |
+| `solo swarm` | Share the served model with the solo-swarm network: `install`, `join`, `leave`, `status`, `wallet`, `network`, `leaderboard`, `privacy`, `connect`, `chat` |
 | `solo status` | System and server status, or a model's training status on Solo Hub |
 | `solo list` | Downloaded models in the Hugging Face cache and Ollama |
 | `solo test` | Inference test against the running server |

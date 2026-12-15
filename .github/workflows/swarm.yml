@@ -1,0 +1,27 @@
+name: swarm
+
+on:
+  push:
+    branches: [main]
+    paths: ["solo/commands/swarm.py", "tests/swarm/**", ".github/workflows/swarm.yml"]
+  pull_request:
+    paths: ["solo/commands/swarm.py", "tests/swarm/**", ".github/workflows/swarm.yml"]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # solo.commands.swarm needs only typer and rich; the tests use a stand-in for the solo-swarm binary.
+      - run: pip install pytest typer rich
+      - run: python -m pytest -q tests/swarm
+        env:
+          PYTHONPATH: .

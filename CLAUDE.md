@@ -43,6 +43,7 @@ pytest
 - `solo/cli.py` - Typer command definitions (lazy imports from commands/)
 - `solo/main.py` - Setup wizard logic (hardware detection, config generation)
 - `solo/commands/` - Individual command implementations (serve, status, login, download, etc.)
+- `solo/commands/swarm.py` - `solo swarm` sub-app: wraps the solo-swarm binary (ddiddi/solo-router `swarm/`); pure helpers are tested in `tests/swarm/`
 - `solo/hub/` - Solo Hub integration (auth via device code flow, API client, model caching)
 - `solo/utils/server_utils.py` - Server lifecycle management for Ollama/vLLM/llama.cpp (large file, ~1200 lines)
 - `solo/utils/hardware.py` - Hardware detection (CPU, GPU - NVIDIA/AMD/Apple Silicon, memory)

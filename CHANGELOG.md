@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `solo swarm`: share the model `solo serve` runs with the solo-swarm network and use other members' machines.
+  `join` registers the active Ollama, vLLM or llama.cpp server as a seeder and starts a node (`--no-share`,
+  `--bootstrap`, `--foreground`, `--dry-run`); `leave` stops it; `install` fetches the solo-swarm binary;
+  `wallet`, `network`, `leaderboard`, `privacy`, `connect` and `chat` pass through to it.
+- `solo setup` and `solo serve` end with a pointer to `solo swarm join`.
 - **I2RT YAM bimanual robot** (`bi_yam`): two YAM follower arms and two teaching-handle leaders over CAN bus,
   supported in `solo robo --motors / --calibrate / --teleop / --record / --replay / --inference`. Drivers live in
   `solo/robots/yam` as LeRobot `Robot` / `Teleoperator` plugins; install the I2RT SDK with `pip install "solo-cli[yam]"`.
