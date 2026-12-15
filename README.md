@@ -126,6 +126,7 @@ solo --help
 │ test       Test if the Solo CLI is running correctly. Performs an inference test to verify server functionality.  │
 │ stop       Stops Solo CLI services. You can specify a server type with 'ollama', 'vllm', or 'llama.cpp'           │
 │            Otherwise, all Solo services will be stopped.                                                          │
+│ skills     100% deterministic physical AI skills (IK, trajectories, grasps, planning, safety).                    │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -175,6 +176,33 @@ solo robo --teleop -y
 solo robo --record --yes
 ```
 
+
+## Deterministic Skills
+**Find more details here: [Solo Skills Docs](solo/skills/README.md)**
+
+34 physical AI skills with exact answers: closed-form IK, trajectory timing, grasp geometry, grid path
+planning, base control, camera geometry and safety checks. Same input, same output, byte for byte, with a
+SHA-256 digest per call. An LLM (directly, or through [solo-router](https://github.com/ddiddi/solo-router))
+decides *what* to do; the skills decide *how many radians*.
+
+```bash
+solo skills list                                          # skills by category
+solo skills call so101_inverse_kinematics '{"tip": [0.2, 0.0, 0.05]}'
+
+# Run an LLM planner's output on an SO-101
+solo skills plan "move_above(red_cube)
+grasp(red_cube)
+lift()
+move_above(bowl)
+release(bowl)
+go_home()" --objects '{"red_cube": [0.2, 0.05, 0.0125], "bowl": [0.18, -0.08, 0.0]}'
+
+solo skills tools                                         # OpenAI tools array for function calling
+solo skills serve                                         # HTTP :8300, solo-router action backend on /act
+```
+
+The same skills ship as [Agent Skills](skills/) (`SKILL.md` folders in the
+[anthropics/skills](https://github.com/anthropics/skills) layout) for Claude and other agents.
 
 ## Interactive CLI for Local AI Deployment
 

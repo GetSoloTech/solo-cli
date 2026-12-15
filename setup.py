@@ -17,6 +17,7 @@ setup(
     package_data={
         "solo.config": ["*.yaml"],
         "solo.udev": ["*.rules"],
+        "solo.skills": ["router.yaml"],
     },
     install_requires=[
         "typer",

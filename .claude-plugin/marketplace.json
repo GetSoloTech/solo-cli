@@ -1,0 +1,29 @@
+{
+  "name": "solo-cli",
+  "owner": {
+    "name": "Solo Tech",
+    "url": "https://github.com/GetSoloTech"
+  },
+  "metadata": {
+    "description": "100% deterministic physical AI skills for robots",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "physical-ai-skills",
+      "description": "Deterministic robot skills: SO-101 pick and place, kinematics, trajectories, grasps, grid navigation, mobile-base control, camera geometry and safety checks",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/so101-pick-and-place",
+        "./skills/robot-kinematics",
+        "./skills/motion-trajectories",
+        "./skills/grasp-synthesis",
+        "./skills/grid-navigation",
+        "./skills/mobile-base-control",
+        "./skills/camera-geometry",
+        "./skills/robot-safety"
+      ]
+    }
+  ]
+}

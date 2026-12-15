@@ -1,0 +1,9 @@
+{
+  "instruction": "move_above(red_cube)\ngrasp(red_cube)\nlift()\nmove_above(bowl)\nrelease(bowl)\ngo_home()",
+  "embodiment": "so101",
+  "observations": ["rgb"],
+  "control_hz": 30,
+  "observation": {
+    "objects": {"red_cube": [0.2, 0.05, 0.0125], "blue_cube": [0.24, -0.02, 0.0125], "bowl": [0.18, -0.08, 0.0]}
+  }
+}
