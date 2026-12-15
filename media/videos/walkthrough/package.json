@@ -1,0 +1,11 @@
+{
+  "name": "walkthrough",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.45 preview",
+    "check": "npx --yes hyperframes@0.10.45 check",
+    "render": "npx --yes hyperframes@0.10.45 render",
+    "share": "npx --yes hyperframes@0.10.45 share"
+  }
+}

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"
+  data-composition-variables='[{"id":"prompt","type":"string","label":"Instruction","default":"put the red cube in the bowl"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/so101_plan.js"></script>
+    <script src="assets/arm.js"></script>
+    <style>
+      :root {
+        --ground: #05070f;
+        --ink: #f4f2ff;
+        --muted: #8b8fb0;
+        --purple: #836ae4;
+        --lilac: #ad94f9;
+        --teal: #3d9cc4;
+        --red: #f0506e;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; font-family: Inter, sans-serif; color: var(--ink); }
+      #bg {
+        position: absolute; inset: 0;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(131, 106, 228, 0.28), transparent 34%),
+          radial-gradient(circle at 84% 6%, rgba(61, 156, 196, 0.22), transparent 36%),
+          linear-gradient(145deg, #05070f, #0a1022 45%, #05070f);
+      }
+      .mono { font-family: "JetBrains Mono", monospace; }
+      #hook { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+      #hook-a, #hook-b { font-size: 92px; font-weight: 900; letter-spacing: -0.035em; }
+      #hook-b span { background: linear-gradient(90deg, var(--lilac), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #tag { position: absolute; left: 120px; top: 72px; font-size: 26px; color: var(--muted); letter-spacing: 0.02em; }
+      #tag b { color: var(--lilac); font-weight: 700; }
+      #planner {
+        position: absolute; left: 120px; top: 150px; width: 700px; height: 870px;
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 28px; background: rgba(12, 16, 34, 0.72); padding: 44px;
+      }
+      .kicker { font-size: 22px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
+      #prompt-box { margin-top: 18px; padding: 24px 28px; border-radius: 18px; background: rgba(131, 106, 228, 0.16); border: 1px solid rgba(173, 148, 249, 0.4); font-size: 34px; min-height: 92px; }
+      #plan-k { margin-top: 44px; }
+      #plan { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+      .line { font-size: 32px; padding: 12px 20px; border-radius: 12px; color: #d9dcf2; border: 1px solid transparent; }
+      .line .n { color: var(--muted); margin-right: 18px; }
+      #exec { margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1); }
+      #exec-v { margin-top: 12px; font-size: 26px; color: var(--teal); }
+      #stage { position: absolute; left: 860px; top: 120px; width: 960px; height: 700px; }
+      #arm { width: 960px; height: 700px; }
+      #hud {
+        position: absolute; left: 880px; top: 820px; width: 920px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px;
+      }
+      .j { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 14px 16px; background: rgba(12, 16, 34, 0.7); }
+      .j .k { font-size: 17px; color: var(--muted); }
+      .j .v { font-size: 30px; margin-top: 6px; }
+      #clock { position: absolute; left: 880px; top: 960px; font-size: 24px; color: var(--muted); }
+      #clock b { color: var(--ink); font-weight: 700; }
+      #now { position: absolute; left: 1320px; top: 130px; font-size: 30px; padding: 12px 22px; border-radius: 999px; background: rgba(61, 156, 196, 0.18); border: 1px solid rgba(61, 156, 196, 0.6); }
+      #end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: rgba(5, 7, 15, 0.86); }
+      #end-a { font-size: 96px; font-weight: 900; letter-spacing: -0.035em; }
+      #end-b { font-size: 34px; color: var(--muted); }
+      #end-digest { font-size: 30px; padding: 18px 30px; border-radius: 16px; border: 1px solid rgba(173, 148, 249, 0.5); background: rgba(131, 106, 228, 0.14); }
+      #end-cmd { font-size: 34px; color: var(--teal); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="22" data-width="1920" data-height="1080">
+      <div id="bg" class="clip" data-start="0" data-duration="22" data-track-index="0"></div>
+
+      <div id="hook" class="clip" data-start="0" data-duration="3.2" data-track-index="1">
+        <div id="hook-a">An LLM decides <i>what</i>.</div>
+        <div id="hook-b"><span>Solo skills decide exactly how.</span></div>
+      </div>
+
+      <div id="scene" class="clip" data-start="3.0" data-duration="14.75" data-track-index="1" style="position:absolute;inset:0">
+        <div id="tag"><b>solo skills</b> &nbsp;·&nbsp; deterministic physical AI</div>
+        <div id="planner">
+          <div class="kicker">Instruction</div>
+          <div id="prompt-box"><span id="prompt-text" data-var-text="prompt"></span></div>
+          <div id="plan-k" class="kicker">LLM planner writes skill calls</div>
+          <div id="plan" class="mono"></div>
+          <div id="exec" class="mono">
+            <div class="kicker">solo skills · so101_execute_plan</div>
+            <div id="exec-v"></div>
+          </div>
+        </div>
+        <div id="stage"><svg id="arm" viewBox="0 0 960 700"></svg></div>
+        <div id="now" class="mono">ready</div>
+        <div id="hud" class="mono"></div>
+        <div id="clock" class="mono">robot time <b id="clock-t">0.00 s</b> &nbsp;·&nbsp; shown at 0.5× &nbsp;·&nbsp; closed-form IK</div>
+      </div>
+
+      <div id="end" class="clip" data-start="17.2" data-duration="4.8" data-track-index="2">
+        <div id="end-a">Same input. Same motion.</div>
+        <div id="end-b">Every time. Every call returns a digest you can replay.</div>
+        <div id="end-digest" class="mono">sha256 <span id="end-hash"></span></div>
+        <div id="end-cmd" class="mono">$ solo skills plan "move_above(red_cube) …"</div>
+      </div>
+    </div>
+    <script>
+      const D = window.SO101_PLAN;
+      const PROMPT = "put the red cube in the bowl";
+      const VIEW = { cx: 380, cy: 465, scale: 2050, yaw: -0.62, pitch: 0.5 };
+      const RATE = 0.5, EXEC_START = 7.2; // video seconds where robot time 0 lands
+
+      // Static markup built once from the real plan (no timing in it).
+      const planEl = document.getElementById("plan");
+      D.plan.forEach((l, i) => {
+        const d = document.createElement("div");
+        d.className = "line"; d.id = "line-" + i;
+        d.innerHTML = '<span class="n">' + (i + 1) + "</span>" + l;
+        planEl.appendChild(d);
+      });
+      const hud = document.getElementById("hud");
+      const names = ["pan", "lift", "elbow", "wrist", "roll", "grip"];
+      names.forEach((n, i) => {
+        const d = document.createElement("div");
+        d.className = "j";
+        d.innerHTML = '<div class="k">' + n + '</div><div class="v" id="jv-' + i + '">0.000</div>';
+        hud.appendChild(d);
+      });
+      document.getElementById("exec-v").textContent = (D.frames.length - 1) + " IK waypoints · " + D.duration.toFixed(2) + " s · 0 guesses";
+      document.getElementById("end-hash").textContent = D.digest.slice(0, 32) + "…";
+      const svg = document.getElementById("arm");
+
+      function render(robotT) {
+        const f = SoloArm.draw(svg, D, robotT, { view: VIEW });
+        f.q.forEach((v, i) => (document.getElementById("jv-" + i).textContent = v.toFixed(3)));
+        document.getElementById("jv-5").textContent = (f.g * 1000).toFixed(0) + "mm";
+        document.getElementById("clock-t").textContent = robotT.toFixed(2) + " s";
+        let active = -1;
+        D.steps.forEach((s, i) => { if (f.idx > s.from && f.idx <= s.to) active = i; });
+        if (robotT <= 0) active = -1;
+        D.plan.forEach((_, i) => {
+          const e = document.getElementById("line-" + i);
+          const on = i === active, done = active >= 0 ? i < active : robotT >= D.duration;
+          e.style.background = on ? "rgba(61,156,196,0.22)" : "transparent";
+          e.style.borderColor = on ? "rgba(61,156,196,0.7)" : "transparent";
+          e.style.color = on ? "#ffffff" : done ? "#7d82a6" : "#d9dcf2";
+        });
+        document.getElementById("now").textContent =
+          active >= 0 ? D.plan[active] : robotT >= D.duration ? "done · cube in bowl" : "ready";
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      // Hook
+      tl.fromTo("#hook-a", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.2);
+      tl.fromTo("#hook-b", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 1.0);
+      tl.fromTo("#hook", { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.96, duration: 0.35, ease: "power2.in" }, 2.8);
+      // Panels in
+      tl.fromTo("#planner", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, 3.1);
+      tl.fromTo(["#stage", "#hud", "#clock", "#now", "#tag"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.06 }, 3.25);
+      // Typing the instruction
+      const typing = { n: 0 };
+      tl.fromTo(typing, { n: 0 }, { n: PROMPT.length, duration: 1.0, ease: "none",
+        onUpdate: () => (document.getElementById("prompt-text").textContent = PROMPT.slice(0, Math.round(typing.n))) }, 3.6);
+      // Plan lines appear
+      tl.fromTo("#exec", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 6.9);
+      D.plan.forEach((_, i) => tl.fromTo("#line-" + i, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, 4.9 + i * 0.32));
+      // Robot executes the real trajectory at half speed
+      const robot = { t: 0 };
+      tl.fromTo(robot, { t: 0 }, { t: D.duration, duration: D.duration / RATE, ease: "none", onUpdate: () => render(robot.t) }, EXEC_START);
+      // End card
+      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 17.2);
+      tl.fromTo("#end-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 17.4);
+      tl.fromTo(["#end-b", "#end-digest", "#end-cmd"], { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.25 }, 17.9);
+      render(0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
