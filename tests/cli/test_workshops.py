@@ -39,7 +39,7 @@ def solo_commands(module, tmp_path):
     for script in sorted((ROOT / module / "scripts").glob("*.sh")):
         log.write_text("")
         subprocess.run(["bash", str(script)], check=True, env=env, cwd=tmp_path, timeout=30)
-        out += [(script.name, json.loads(line)) for line in log.read_text().splitlines()]
+        out += [(script.name, json.loads(line)) for line in log.read_text(encoding="utf-8").splitlines()]
     return out
 
 
@@ -217,27 +217,27 @@ def fake_module(tmp_path, monkeypatch):
 def test_run_stops_at_a_failing_step_and_says_how_to_resume(cli, fake_module):
     result = cli("workshops", "run", "demo", "-y")
     assert result.exit_code == 3
-    assert fake_module.read_text() == "one\ntwo\n"
+    assert fake_module.read_text(encoding="utf-8") == "one\ntwo\n"
     assert "solo workshops run demo --from 2" in result.output
 
 
 def test_run_from_step_and_single_step(cli, fake_module):
     assert cli("workshops", "run", "demo", "--from", "3", "-y").exit_code == 0
     assert cli("workshops", "run", "demo", "--step", "1", "-y").exit_code == 0
-    assert fake_module.read_text() == "three\none\n"
+    assert fake_module.read_text(encoding="utf-8") == "three\none\n"
     assert cli("workshops", "run", "demo", "--step", "9").exit_code == 1
 
 
 def test_run_asks_before_each_step(cli, fake_module):
     result = cli("workshops", "run", "demo", input="y\ns\nq\n")
     assert result.exit_code == 0
-    assert fake_module.read_text() == "one\n"  # ran one, skipped two, quit before three
+    assert fake_module.read_text(encoding="utf-8") == "one\n"  # ran one, skipped two, quit before three
 
 
 def test_index_check_flags_a_stale_index(cli, fake_module, tmp_path):
     assert cli("workshops", "index", "--check").exit_code == 0
     (tmp_path / "workshops/demo/workshop.json").write_text(
-        (tmp_path / "workshops/demo/workshop.json").read_text().replace('"Demo"', '"Demo 2"'))
+        (tmp_path / "workshops/demo/workshop.json").read_text(encoding="utf-8").replace('"Demo"', '"Demo 2"'))
     assert cli("workshops", "index", "--check").exit_code == 1
     assert cli("workshops", "index").exit_code == 0
     assert cli("workshops", "index", "--check").exit_code == 0

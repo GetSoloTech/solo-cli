@@ -88,7 +88,7 @@ def test_robot_policies_are_ones_robo_train_offers():
     from solo.hub.catalog import ROBOTS
 
     training = Path(__file__).resolve().parents[2] / "solo/commands/robots/lerobot/modes/training.py"
-    offered = set(re.findall(r'"\d+": "(\w+)"', training.read_text()))
+    offered = set(re.findall(r'"\d+": "(\w+)"', training.read_text(encoding="utf-8")))
     assert {"act", "smolvla", "pi05", "groot"} <= offered
     for robot in ROBOTS:
         assert set(robot["policies"]) <= offered, robot["slug"]

@@ -99,7 +99,7 @@ def test_setup_saves_robot_and_drops_the_server_choice(cli, monkeypatch, tmp_pat
     monkeypatch.setattr(main.typer, "prompt", lambda *a, **k: "hf_token")
     result = cli("setup")
     assert result.exit_code == 0, result.output
-    saved = json.loads(cfg.read_text())
+    saved = json.loads(cfg.read_text(encoding="utf-8"))
     assert saved["lerobot"] == {"leader_port": "/dev/ttyACM0", "robot_type": "bi_yam"}
     assert "server" not in saved and saved["hardware"]["use_gpu"] is False
     assert "solo workshops list --robot bi_yam" in result.output
